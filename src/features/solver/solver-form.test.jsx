@@ -5,8 +5,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import SolverForm from "./solver-form";
 import ThemeWrapper from "@/testing/theme-wrapper";
 import { usePlayers } from "@/features/search/api/search-players";
+import { useUserLeagues } from "@/features/mini-league/api/get-user-leagues";
 
 vi.mock("@/features/search/api/search-players");
+vi.mock("@/features/mini-league/api/get-user-leagues");
 
 vi.mock("@/features/solver/api/recommend-chips", () => ({
   useRecommendChips: () => ({
@@ -29,6 +31,11 @@ describe("SolverForm", () => {
     localStorage.removeItem("miniLeagueId");
     usePlayers.mockReturnValue({
       data: { players: mockPlayers },
+    });
+    useUserLeagues.mockReturnValue({
+      data: [{ id: 456, name: "My Private League" }],
+      isLoading: false,
+      error: null,
     });
   });
 
@@ -140,7 +147,20 @@ describe("SolverForm", () => {
     );
 
     await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
-    await user.type(screen.getByLabelText("solverForm.leagueId"), "456");
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.transferLimitsTitle/,
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.miniLeagueStrategyTitle/,
+      }),
+    );
+    await user.selectOptions(
+      screen.getByLabelText("solverForm.leagueId"),
+      "456",
+    );
     await user.click(screen.getByLabelText("solverForm.gameweeks"));
     await user.keyboard("{ArrowDown}{Enter}");
     fireEvent.change(await screen.findByTestId("max-transfers-1"), {

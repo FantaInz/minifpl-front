@@ -3,6 +3,8 @@ import PropTypes from "prop-types";
 import {
   Badge,
   Box,
+  Collapsible,
+  Flex,
   Input,
   NativeSelect,
   SimpleGrid,
@@ -13,6 +15,7 @@ import {
 import { useForm, Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import Select from "react-select";
+import { LuChevronDown } from "react-icons/lu";
 
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -20,10 +23,9 @@ import customStyles from "@/config/select-styles";
 import { DataListItem, DataListRoot } from "@/components/ui/data-list";
 import { usePlayers } from "@/features/search/api/search-players";
 import { useRecommendChips } from "@/features/solver/api/recommend-chips";
-import {
-  getStoredLeagueId,
-  saveLeagueId,
-} from "@/features/mini-league/league-id";
+import { useUserLeagues } from "@/features/mini-league/api/get-user-leagues";
+import LeagueSelect from "@/features/mini-league/league-select";
+import { getStoredLeagueId } from "@/features/mini-league/league-id";
 
 const CHIPS = [
   { key: "wildcard", code: "WC" },
@@ -31,6 +33,40 @@ const CHIPS = [
   { key: "bboost", code: "BB" },
   { key: "3xc", code: "TC" },
 ];
+
+const FormSection = ({ title, summary, children }) => (
+  <Collapsible.Root>
+    <Collapsible.Trigger
+      type="button"
+      width="full"
+      borderWidth="1px"
+      borderColor="gray.200"
+      borderRadius="md"
+      px={3}
+      py={2}
+      textAlign="start"
+    >
+      <Flex align="center" justify="space-between" gap={3}>
+        <Text fontWeight="semibold">{title}</Text>
+        <Flex align="center" gap={2}>
+          <Text color="gray.600" fontSize="sm">
+            {summary}
+          </Text>
+          <LuChevronDown />
+        </Flex>
+      </Flex>
+    </Collapsible.Trigger>
+    <Collapsible.Content>
+      <Box pt={3}>{children}</Box>
+    </Collapsible.Content>
+  </Collapsible.Root>
+);
+
+FormSection.propTypes = {
+  title: PropTypes.string.isRequired,
+  summary: PropTypes.string.isRequired,
+  children: PropTypes.node.isRequired,
+};
 
 const SolverForm = ({
   freeTransfers,
@@ -45,6 +81,16 @@ const SolverForm = ({
 }) => {
   const { t } = useTranslation();
   const [plannedChips, setPlannedChips] = React.useState({});
+  const parsedTeamId = Number(teamId);
+  const userEntryId =
+    Number.isInteger(parsedTeamId) && parsedTeamId > 0
+      ? parsedTeamId
+      : undefined;
+  const {
+    data: userLeagues,
+    isLoading: isUserLeaguesLoading,
+    error: userLeaguesError,
+  } = useUserLeagues(userEntryId);
   const { data } = usePlayers({
     pageSize: 1000,
     pageNumber: 0,
@@ -93,12 +139,24 @@ const SolverForm = ({
   const chipRecommendation = useRecommendChips();
   const selectedWeeks = Number(watch("gameweeks")?.value || 0);
   const strategyMode = watch("strategy_mode") || "balanced";
+  const transferCaps = watch("max_transfers_per_gw") || {};
+  const playersToKeep = watch("playersToKeep") || [];
+  const playersToAvoid = watch("playersToAvoid") || [];
   const currentGameweek = Number(lastUpdate || 1);
   const firstGameweek = Number(lastUpdate || 0) + 1;
   const plannedGameweeks = Array.from(
     { length: selectedWeeks },
     (_, index) => firstGameweek + index,
   );
+  const transferLimitCount = plannedGameweeks.filter((gameweek) => {
+    const value = transferCaps[gameweek];
+    return (
+      value !== "" &&
+      value !== undefined &&
+      value !== null &&
+      Number.isFinite(Number(value))
+    );
+  }).length;
 
   const onFormSubmit = (data) => {
     const lastGameweek = firstGameweek + Number(data.gameweeks.value) - 1;
@@ -184,6 +242,9 @@ const SolverForm = ({
   };
 
   const recommendationByChip = chipRecommendation.data?.best_by_chip || {};
+  const strategyName = t(
+    `solverForm.strategy${strategyMode[0].toUpperCase()}${strategyMode.slice(1)}`,
+  );
 
   return (
     <Box
@@ -254,23 +315,36 @@ const SolverForm = ({
             />
           </Field>
 
-          <Box>
-            <Text fontWeight="semibold" mb={2}>
-              {t("solverForm.transferStrategyTitle")}
-            </Text>
-            <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
+          <FormSection
+            title={t("solverForm.transferLimitsTitle")}
+            summary={
+              transferLimitCount
+                ? t("solverForm.transferLimitsSummary", {
+                    count: transferLimitCount,
+                  })
+                : t("solverForm.noTransferLimit")
+            }
+          >
+            <Flex wrap="wrap" align="end" gap={3}>
               {plannedGameweeks.map((gameweek) => (
                 <Field key={gameweek}>
-                  <label htmlFor={`max-transfers-${gameweek}`}>
-                    {t("solverForm.maxTransfersPerGw", { gameweek })}
+                  <label
+                    htmlFor={`max-transfers-${gameweek}`}
+                    title={t("solverForm.maxTransfersPerGw", { gameweek })}
+                  >
+                    {t("solverForm.planChipGameweek", { gameweek })}
                   </label>
                   <Input
                     id={`max-transfers-${gameweek}`}
                     data-testid={`max-transfers-${gameweek}`}
+                    aria-label={t("solverForm.maxTransfersPerGw", {
+                      gameweek,
+                    })}
                     type="number"
                     min="0"
                     step="1"
-                    placeholder={t("solverForm.noTransferLimit")}
+                    width="76px"
+                    placeholder="—"
                     {...register(`max_transfers_per_gw.${gameweek}`, {
                       valueAsNumber: true,
                       min: 0,
@@ -278,35 +352,47 @@ const SolverForm = ({
                   />
                 </Field>
               ))}
-            </SimpleGrid>
+            </Flex>
             <Text color="gray.600" fontSize="sm" mt={2}>
               {t("solverForm.transferLimitHint")}
             </Text>
-          </Box>
+          </FormSection>
 
-          <Box>
-            <Text fontWeight="semibold" mb={2}>
-              {t("solverForm.miniLeagueStrategyTitle")}
-            </Text>
+          <FormSection
+            title={t("solverForm.miniLeagueStrategyTitle")}
+            summary={t("solverForm.strategySummary", {
+              strategy: strategyName,
+            })}
+          >
             <Stack gap={3}>
-              <Field
-                label={t("solverForm.leagueId")}
-                invalid={!!errors.league_id}
-                errorText={errors.league_id?.message}
-              >
-                <Input
-                  type="number"
-                  min="1"
-                  step="1"
-                  {...register("league_id", {
-                    validate: (value) =>
-                      !value ||
-                      (Number.isInteger(Number(value)) && Number(value) > 0) ||
-                      t("solverForm.invalidLeagueId"),
-                    onChange: (event) => saveLeagueId(event.target.value),
-                  })}
-                />
-              </Field>
+              <Controller
+                name="league_id"
+                control={control}
+                rules={{
+                  validate: (value) =>
+                    !value ||
+                    (Number.isInteger(Number(value)) && Number(value) > 0) ||
+                    t("solverForm.invalidLeagueId"),
+                }}
+                render={({ field }) => (
+                  <LeagueSelect
+                    id="solver-league-id"
+                    label={t("solverForm.leagueId")}
+                    value={field.value || ""}
+                    onChange={field.onChange}
+                    leagues={userLeagues || []}
+                    isLoading={isUserLeaguesLoading}
+                    error={userLeaguesError}
+                    invalid={!!errors.league_id}
+                    errorText={errors.league_id?.message}
+                    placeholder={t("solverForm.loadingLeagues")}
+                    manualPlaceholder={t("solverForm.leagueIdPlaceholder")}
+                    manualLabel={t("solverForm.manualLeagueId")}
+                    selectLabel={t("solverForm.selectLeague")}
+                    noLeaguesLabel={t("solverForm.noPrivateLeagues")}
+                  />
+                )}
+              />
               <Field label={t("solverForm.strategyMode")}>
                 <NativeSelect.Root size="sm" width="full">
                   <NativeSelect.Field {...register("strategy_mode")}>
@@ -337,7 +423,7 @@ const SolverForm = ({
                 </Field>
               )}
             </Stack>
-          </Box>
+          </FormSection>
 
           <Box>
             <Text fontWeight="semibold" mb={2}>
@@ -368,7 +454,7 @@ const SolverForm = ({
                     {t("solverForm.chipRenewalNotice")}
                   </Text>
                 )}
-                <SimpleGrid columns={{ base: 2, md: 4 }} gap={3}>
+                <Flex align="center" wrap="wrap" gap={2}>
                   {CHIPS.map(({ key }) => {
                     const status = chipStatus?.[key];
                     const available =
@@ -387,35 +473,24 @@ const SolverForm = ({
                           })
                         : t("solverForm.unavailable");
                     return (
-                      <Box
-                        key={key}
-                        bg="gray.50"
-                        borderColor="gray.200"
-                        borderRadius="md"
-                        borderWidth="1px"
-                        p={3}
-                      >
-                        <Stack align="start" gap={2}>
-                          <Text fontWeight="medium">
-                            {t(`chipNames.${key}`)}
-                          </Text>
-                          <Badge
-                            colorPalette={
-                              available
-                                ? "green"
-                                : usedGameweek
-                                  ? "gray"
-                                  : "orange"
-                            }
-                            variant="subtle"
-                          >
-                            {statusLabel}
-                          </Badge>
-                        </Stack>
-                      </Box>
+                      <Flex key={key} align="center" gap={1}>
+                        <Text fontSize="sm">{t(`chipNames.${key}`)}</Text>
+                        <Badge
+                          colorPalette={
+                            available
+                              ? "green"
+                              : usedGameweek
+                                ? "gray"
+                                : "orange"
+                          }
+                          variant="subtle"
+                        >
+                          {statusLabel}
+                        </Badge>
+                      </Flex>
                     );
                   })}
-                </SimpleGrid>
+                </Flex>
               </>
             )}
           </Box>
@@ -570,45 +645,55 @@ const SolverForm = ({
             )}
           </Box>
 
-          <Field label={t("solverForm.mustHavePlayers")}>
-            <Controller
-              name="playersToKeep"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  {...field}
-                  options={suggestions}
-                  isMulti
-                  placeholder={t("solverForm.mustHavePlaceholder")}
-                  styles={customStyles({
-                    minWidth: "200px",
-                    maxWidth: "400px",
-                    fontSize: "0.875rem",
-                  })}
+          <FormSection
+            title={t("solverForm.playerRequirementsTitle")}
+            summary={t("solverForm.playerRequirementsSummary", {
+              required: playersToKeep.length,
+              avoided: playersToAvoid.length,
+            })}
+          >
+            <Stack gap={3}>
+              <Field label={t("solverForm.mustHavePlayers")}>
+                <Controller
+                  name="playersToKeep"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      options={suggestions}
+                      isMulti
+                      placeholder={t("solverForm.mustHavePlaceholder")}
+                      styles={customStyles({
+                        minWidth: "200px",
+                        maxWidth: "400px",
+                        fontSize: "0.875rem",
+                      })}
+                    />
+                  )}
                 />
-              )}
-            />
-          </Field>
+              </Field>
 
-          <Field label={t("solverForm.avoidPlayers")}>
-            <Controller
-              name="playersToAvoid"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  {...field}
-                  options={suggestions}
-                  isMulti
-                  placeholder={t("solverForm.avoidPlaceholder")}
-                  styles={customStyles({
-                    minWidth: "200px",
-                    maxWidth: "400px",
-                    fontSize: "0.875rem",
-                  })}
+              <Field label={t("solverForm.avoidPlayers")}>
+                <Controller
+                  name="playersToAvoid"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      options={suggestions}
+                      isMulti
+                      placeholder={t("solverForm.avoidPlaceholder")}
+                      styles={customStyles({
+                        minWidth: "200px",
+                        maxWidth: "400px",
+                        fontSize: "0.875rem",
+                      })}
+                    />
+                  )}
                 />
-              )}
-            />
-          </Field>
+              </Field>
+            </Stack>
+          </FormSection>
 
           <Button
             type="submit"

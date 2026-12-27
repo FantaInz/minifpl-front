@@ -4,11 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MiniLeaguePage from "./mini-league";
 import { useMiniLeague } from "@/features/mini-league/api/get-mini-league";
+import { useUserLeagues } from "@/features/mini-league/api/get-user-leagues";
 import { usePlayers } from "@/features/search/api/search-players";
 import { useUser } from "@/lib/auth";
 import ThemeWrapper from "@/testing/theme-wrapper";
 
 vi.mock("@/features/mini-league/api/get-mini-league");
+vi.mock("@/features/mini-league/api/get-user-leagues");
 vi.mock("@/features/search/api/search-players");
 vi.mock("@/lib/auth", () => ({
   useUser: vi.fn(),
@@ -18,6 +20,11 @@ describe("MiniLeaguePage", () => {
   beforeEach(() => {
     localStorage.removeItem("miniLeagueId");
     useUser.mockReturnValue({ data: { squad_id: 100 } });
+    useUserLeagues.mockReturnValue({
+      data: [{ id: 1234, name: "My Private League" }],
+      isLoading: false,
+      error: null,
+    });
     usePlayers.mockReturnValue({
       data: {
         players: [
@@ -60,12 +67,15 @@ describe("MiniLeaguePage", () => {
     });
 
     render(<MiniLeaguePage />, { wrapper: ThemeWrapper });
+    expect(
+      screen.getByRole("option", { name: "My Private League (#1234)" }),
+    ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("miniLeague.leagueId"), {
       target: { value: "1234" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "miniLeague.load" }));
 
     expect(localStorage.getItem("miniLeagueId")).toBe("1234");
+    expect(useMiniLeague).toHaveBeenCalledWith("1234", 100);
     expect(screen.getByText("miniLeague.truncated")).toBeInTheDocument();
     expect(screen.getByText("Rival team")).toBeInTheDocument();
     expect(screen.queryByText("My team")).not.toBeInTheDocument();
@@ -84,7 +94,6 @@ describe("MiniLeaguePage", () => {
     fireEvent.change(screen.getByLabelText("miniLeague.leagueId"), {
       target: { value: "1234" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "miniLeague.load" }));
 
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByText("miniLeague.title")).toBeInTheDocument();

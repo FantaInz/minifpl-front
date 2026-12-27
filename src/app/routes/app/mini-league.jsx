@@ -3,10 +3,8 @@ import {
   Badge,
   Box,
   Button,
-  Field,
   Flex,
   Heading,
-  Input,
   Spinner,
   Stack,
   Table,
@@ -16,6 +14,8 @@ import { useTranslation } from "react-i18next";
 
 import { usePlayers } from "@/features/search/api/search-players";
 import { useMiniLeague } from "@/features/mini-league/api/get-mini-league";
+import { useUserLeagues } from "@/features/mini-league/api/get-user-leagues";
+import LeagueSelect from "@/features/mini-league/league-select";
 import {
   getStoredLeagueId,
   saveLeagueId,
@@ -34,6 +34,11 @@ const MiniLeaguePage = () => {
       ? parsedUserEntryId
       : undefined;
   const {
+    data: userLeagues,
+    isLoading: isUserLeaguesLoading,
+    error: userLeaguesError,
+  } = useUserLeagues(userEntryId);
+  const {
     data: league,
     isLoading,
     error,
@@ -43,6 +48,15 @@ const MiniLeaguePage = () => {
     pageNumber: 0,
     SortPoints: null,
   });
+
+  React.useEffect(() => {
+    if (
+      !submittedLeagueId &&
+      userLeagues?.some((userLeague) => String(userLeague.id) === leagueId)
+    ) {
+      setSubmittedLeagueId(leagueId);
+    }
+  }, [leagueId, submittedLeagueId, userLeagues]);
 
   const playerNames = new Map(
     (playersData?.players || []).map((player) => [
@@ -55,7 +69,14 @@ const MiniLeaguePage = () => {
     const value = event.target.value;
     setLeagueId(value);
     saveLeagueId(value);
-    setSubmittedLeagueId("");
+    if (!value) {
+      setSubmittedLeagueId("");
+    }
+    setValidationError("");
+  };
+
+  const handleLeagueSelect = (value) => {
+    setSubmittedLeagueId(value);
     setValidationError("");
   };
 
@@ -95,25 +116,25 @@ const MiniLeaguePage = () => {
         <Heading size="2xl">{t("miniLeague.title")}</Heading>
         <form onSubmit={handleSubmit}>
           <Flex gap={3} align="end" wrap="wrap">
-            <Field.Root invalid={Boolean(validationError)}>
-              <Field.Label htmlFor="mini-league-id">
-                {t("miniLeague.leagueId")}
-              </Field.Label>
-              <Input
-                id="mini-league-id"
-                type="number"
-                min="1"
-                step="1"
-                value={leagueId}
-                onChange={handleLeagueIdChange}
-                placeholder={t("miniLeague.leagueIdPlaceholder")}
-              />
-              {validationError && (
-                <Field.ErrorText>{validationError}</Field.ErrorText>
-              )}
-            </Field.Root>
+            <LeagueSelect
+              id="mini-league-id"
+              label={t("miniLeague.leagueId")}
+              value={leagueId}
+              onChange={handleLeagueIdChange}
+              onLeagueSelect={handleLeagueSelect}
+              leagues={userLeagues || []}
+              isLoading={isUserLeaguesLoading}
+              error={userLeaguesError}
+              invalid={Boolean(validationError)}
+              errorText={validationError}
+              placeholder={t("miniLeague.loadingLeagues")}
+              manualPlaceholder={t("miniLeague.leagueIdPlaceholder")}
+              manualLabel={t("miniLeague.manualLeagueId")}
+              selectLabel={t("miniLeague.selectLeague")}
+              noLeaguesLabel={t("miniLeague.noPrivateLeagues")}
+            />
             <Button type="submit" colorPalette="blue" disabled={isLoading}>
-              {t("miniLeague.load")}
+              {t("miniLeague.refresh")}
             </Button>
           </Flex>
         </form>
