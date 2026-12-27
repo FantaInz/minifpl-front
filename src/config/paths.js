@@ -22,5 +22,9 @@ export const paths = {
       path: "/predictions",
       getHref: () => "/predictions",
     },
+    miniLeague: {
+      path: "/mini-league",
+      getHref: () => "/mini-league",
+    },
   },
 };

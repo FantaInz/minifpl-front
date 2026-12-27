@@ -27,6 +27,9 @@ describe("NavBar", () => {
     expect(
       screen.getByTestId("nav-navbar.predictions-desktop"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("nav-navbar.minileague-desktop"),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("logo-icon")).toBeInTheDocument();
     expect(screen.getByTestId("logout-button")).toBeInTheDocument();
   });
@@ -43,6 +46,9 @@ describe("NavBar", () => {
     expect(
       screen.getByTestId("nav-navbar.predictions-desktop").closest("a"),
     ).toHaveAttribute("href", paths.app.predictions.path);
+    expect(
+      screen.getByTestId("nav-navbar.minileague-desktop").closest("a"),
+    ).toHaveAttribute("href", paths.app.miniLeague.path);
   });
 
   it("logs out when clicking the logout button", async () => {

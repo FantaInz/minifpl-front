@@ -40,6 +40,7 @@ const NavBar = () => {
     { name: t("navbar.solver"), path: paths.app.solver.path },
     { name: t("navbar.plans"), path: paths.app.plans.path },
     { name: t("navbar.predictions"), path: paths.app.predictions.path },
+    { name: t("navbar.miniLeague"), path: paths.app.miniLeague.path },
   ];
 
   return (

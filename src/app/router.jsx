@@ -11,6 +11,7 @@ import AuthPage from "@/app/routes/auth/auth-page";
 import SolverPage from "@/app/routes/app/solver";
 import PlansPage from "@/app/routes/app/plans";
 import PredictionsPage from "@/app/routes/app/predictions";
+import MiniLeaguePage from "@/app/routes/app/mini-league";
 import NotFoundPage from "@/app/routes/not-found";
 
 export const createAppRouter = () =>
@@ -42,6 +43,10 @@ export const createAppRouter = () =>
         {
           path: paths.app.predictions.path,
           element: <PredictionsPage />,
+        },
+        {
+          path: paths.app.miniLeague.path,
+          element: <MiniLeaguePage />,
         },
       ],
     },

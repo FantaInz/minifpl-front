@@ -36,7 +36,8 @@
   "navbar": {
     "solver": "Solver",
     "plans": "Twoje Plany",
-    "predictions": "Predykcje"
+    "predictions": "Predykcje",
+    "miniLeague": "Mini-League"
   },
   "solverPage": {
     "loadingSquad": "Pobieranie danych o składzie...",
@@ -82,6 +83,18 @@
     "gameweeks": "Liczba kolejek",
     "gameweeksPlaceholder": "Wybierz liczbę kolejek",
     "gameweeksRequired": "Wybierz liczbę kolejek",
+    "transferStrategyTitle": "Transfery i strategia",
+    "maxTransfersPerGw": "Maks. transfery w GW{{gameweek}}",
+    "noTransferLimit": "Bez limitu",
+    "transferLimitHint": "Puste pole oznacza brak limitu; 0 wymusza roll. Limit nie blokuje GW z aktywnym Wildcard/Free Hit.",
+    "miniLeagueStrategyTitle": "Strategia Mini-League",
+    "leagueId": "ID ligi",
+    "invalidLeagueId": "ID ligi musi być dodatnią liczbą całkowitą.",
+    "strategyMode": "Tryb strategii",
+    "strategyBalanced": "Zbalansowany",
+    "strategyDefensive": "Defensywny — broń przewagi",
+    "strategyOffensive": "Ofensywny — goń lidera",
+    "strategyWeight": "Waga strategii",
     "mustHavePlayers": "Wymagani gracze",
     "mustHavePlaceholder": "Wybierz graczy",
     "avoidPlayers": "Gracze do unikania",
@@ -111,6 +124,29 @@
     "applyRecommendation": "Ustaw w solverze",
     "noRecommendations": "Brak rekomendacji chipów dla tego horyzontu.",
     "submitButton": "Uruchom"
+  },
+  "miniLeague": {
+    "title": "Mini-League",
+    "leagueId": "ID ligi FPL",
+    "leagueIdPlaceholder": "Wpisz ID ligi",
+    "invalidLeagueId": "Podaj prawidłowe, dodatnie ID ligi.",
+    "load": "Pobierz ligę",
+    "loading": "Pobieranie danych ligi...",
+    "fetchError": "Nie udało się pobrać danych Mini-League: {{detail}}",
+    "truncated": "Analiza ograniczona do {{count}} rywali",
+    "rivals": "Rywalizacja",
+    "position": "Pozycja",
+    "teamManager": "Drużyna / menedżer",
+    "points": "Punkty",
+    "pointsDelta": "Różnica do Ciebie",
+    "chips": "Zużyte chipy",
+    "hitCost": "Łączny koszt hitów",
+    "lastCaptain": "Ostatni kapitan",
+    "noRivals": "Brak rywali do wyświetlenia.",
+    "topEo": "Top EO rywali",
+    "player": "Zawodnik",
+    "eo": "Rival EO",
+    "noEo": "Brak danych o EO rywali."
   },
   "chipNames": {
     "wildcard": "Wildcard",

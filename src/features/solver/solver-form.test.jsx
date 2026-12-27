@@ -26,6 +26,7 @@ describe("SolverForm", () => {
 
   beforeEach(() => {
     mockOnSubmit.mockClear();
+    localStorage.removeItem("miniLeagueId");
     usePlayers.mockReturnValue({
       data: { players: mockPlayers },
     });
@@ -117,6 +118,48 @@ describe("SolverForm", () => {
       expect.objectContaining({
         weeks: 2,
         planned_chips: { 5: "wildcard" },
+        max_transfers_per_gw: {},
+        strategy_mode: "balanced",
+        strategy_weight: 0.3,
+      }),
+    );
+  });
+
+  it("submits zero transfer caps and Mini-League strategy settings", async () => {
+    const user = userEvent.setup();
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={0}
+        onSubmit={mockOnSubmit}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.type(screen.getByLabelText("solverForm.leagueId"), "456");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{ArrowDown}{Enter}");
+    fireEvent.change(await screen.findByTestId("max-transfers-1"), {
+      target: { value: "0" },
+    });
+    fireEvent.change(screen.getByLabelText("solverForm.strategyMode"), {
+      target: { value: "defensive" },
+    });
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+
+    expect(localStorage.getItem("miniLeagueId")).toBe("456");
+    expect(mockOnSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        league_id: 456,
+        max_transfers_per_gw: { 1: 0 },
+        strategy_mode: "defensive",
+        strategy_weight: 0.3,
       }),
     );
   });

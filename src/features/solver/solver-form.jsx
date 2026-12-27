@@ -20,6 +20,10 @@ import customStyles from "@/config/select-styles";
 import { DataListItem, DataListRoot } from "@/components/ui/data-list";
 import { usePlayers } from "@/features/search/api/search-players";
 import { useRecommendChips } from "@/features/solver/api/recommend-chips";
+import {
+  getStoredLeagueId,
+  saveLeagueId,
+} from "@/features/mini-league/league-id";
 
 const CHIPS = [
   { key: "wildcard", code: "WC" },
@@ -81,10 +85,14 @@ const SolverForm = ({
   } = useForm({
     defaultValues: {
       planName: "",
+      league_id: getStoredLeagueId(),
+      strategy_mode: "balanced",
+      strategy_weight: 0.3,
     },
   });
   const chipRecommendation = useRecommendChips();
   const selectedWeeks = Number(watch("gameweeks")?.value || 0);
+  const strategyMode = watch("strategy_mode") || "balanced";
   const currentGameweek = Number(lastUpdate || 1);
   const firstGameweek = Number(lastUpdate || 0) + 1;
   const plannedGameweeks = Array.from(
@@ -94,11 +102,25 @@ const SolverForm = ({
 
   const onFormSubmit = (data) => {
     const lastGameweek = firstGameweek + Number(data.gameweeks.value) - 1;
+    const leagueId = data.league_id?.trim()
+      ? Number(data.league_id)
+      : undefined;
     const mappedData = {
       planName: data.planName,
       weeks: Number(data.gameweeks.value),
       must_have: data.playersToKeep?.map((player) => player.value - 1) || [],
       cant_have: data.playersToAvoid?.map((player) => player.value - 1) || [],
+      max_transfers_per_gw: Object.fromEntries(
+        plannedGameweeks
+          .filter((gameweek) =>
+            Number.isFinite(data.max_transfers_per_gw?.[gameweek]),
+          )
+          .map((gameweek) => [gameweek, data.max_transfers_per_gw[gameweek]]),
+      ),
+      strategy_mode: data.strategy_mode || "balanced",
+      strategy_weight: Number.isFinite(data.strategy_weight)
+        ? data.strategy_weight
+        : 0.3,
       planned_chips: Object.fromEntries(
         Object.entries(plannedChips).filter(
           ([gameweek, chip]) =>
@@ -108,6 +130,10 @@ const SolverForm = ({
         ),
       ),
     };
+
+    if (Number.isInteger(leagueId) && leagueId > 0) {
+      mappedData.league_id = leagueId;
+    }
 
     onSubmit(mappedData);
   };
@@ -227,6 +253,91 @@ const SolverForm = ({
               )}
             />
           </Field>
+
+          <Box>
+            <Text fontWeight="semibold" mb={2}>
+              {t("solverForm.transferStrategyTitle")}
+            </Text>
+            <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
+              {plannedGameweeks.map((gameweek) => (
+                <Field key={gameweek}>
+                  <label htmlFor={`max-transfers-${gameweek}`}>
+                    {t("solverForm.maxTransfersPerGw", { gameweek })}
+                  </label>
+                  <Input
+                    id={`max-transfers-${gameweek}`}
+                    data-testid={`max-transfers-${gameweek}`}
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder={t("solverForm.noTransferLimit")}
+                    {...register(`max_transfers_per_gw.${gameweek}`, {
+                      valueAsNumber: true,
+                      min: 0,
+                    })}
+                  />
+                </Field>
+              ))}
+            </SimpleGrid>
+            <Text color="gray.600" fontSize="sm" mt={2}>
+              {t("solverForm.transferLimitHint")}
+            </Text>
+          </Box>
+
+          <Box>
+            <Text fontWeight="semibold" mb={2}>
+              {t("solverForm.miniLeagueStrategyTitle")}
+            </Text>
+            <Stack gap={3}>
+              <Field
+                label={t("solverForm.leagueId")}
+                invalid={!!errors.league_id}
+                errorText={errors.league_id?.message}
+              >
+                <Input
+                  type="number"
+                  min="1"
+                  step="1"
+                  {...register("league_id", {
+                    validate: (value) =>
+                      !value ||
+                      (Number.isInteger(Number(value)) && Number(value) > 0) ||
+                      t("solverForm.invalidLeagueId"),
+                    onChange: (event) => saveLeagueId(event.target.value),
+                  })}
+                />
+              </Field>
+              <Field label={t("solverForm.strategyMode")}>
+                <NativeSelect.Root size="sm" width="full">
+                  <NativeSelect.Field {...register("strategy_mode")}>
+                    <option value="balanced">
+                      {t("solverForm.strategyBalanced")}
+                    </option>
+                    <option value="defensive">
+                      {t("solverForm.strategyDefensive")}
+                    </option>
+                    <option value="offensive">
+                      {t("solverForm.strategyOffensive")}
+                    </option>
+                  </NativeSelect.Field>
+                  <NativeSelect.Indicator />
+                </NativeSelect.Root>
+              </Field>
+              {strategyMode !== "balanced" && (
+                <Field label={t("solverForm.strategyWeight")}>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    {...register("strategy_weight", {
+                      valueAsNumber: true,
+                      min: 0,
+                    })}
+                  />
+                </Field>
+              )}
+            </Stack>
+          </Box>
 
           <Box>
             <Text fontWeight="semibold" mb={2}>
