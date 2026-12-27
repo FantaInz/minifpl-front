@@ -26,5 +26,9 @@ export const paths = {
       path: "/mini-league",
       getHref: () => "/mini-league",
     },
+    xminsOverrides: {
+      path: "/xmins-overrides",
+      getHref: () => "/xmins-overrides",
+    },
   },
 };

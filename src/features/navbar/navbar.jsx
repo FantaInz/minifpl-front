@@ -41,6 +41,10 @@ const NavBar = () => {
     { name: t("navbar.plans"), path: paths.app.plans.path },
     { name: t("navbar.predictions"), path: paths.app.predictions.path },
     { name: t("navbar.miniLeague"), path: paths.app.miniLeague.path },
+    {
+      name: t("navbar.xminsOverrides"),
+      path: paths.app.xminsOverrides.path,
+    },
   ];
 
   return (

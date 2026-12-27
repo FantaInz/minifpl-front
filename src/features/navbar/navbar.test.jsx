@@ -30,6 +30,9 @@ describe("NavBar", () => {
     expect(
       screen.getByTestId("nav-navbar.minileague-desktop"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("nav-navbar.xminsoverrides-desktop"),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("logo-icon")).toBeInTheDocument();
     expect(screen.getByTestId("logout-button")).toBeInTheDocument();
   });
@@ -49,6 +52,9 @@ describe("NavBar", () => {
     expect(
       screen.getByTestId("nav-navbar.minileague-desktop").closest("a"),
     ).toHaveAttribute("href", paths.app.miniLeague.path);
+    expect(
+      screen.getByTestId("nav-navbar.xminsoverrides-desktop").closest("a"),
+    ).toHaveAttribute("href", paths.app.xminsOverrides.path);
   });
 
   it("logs out when clicking the logout button", async () => {

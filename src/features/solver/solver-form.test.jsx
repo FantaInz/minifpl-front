@@ -6,9 +6,13 @@ import SolverForm from "./solver-form";
 import ThemeWrapper from "@/testing/theme-wrapper";
 import { usePlayers } from "@/features/search/api/search-players";
 import { useUserLeagues } from "@/features/mini-league/api/get-user-leagues";
+import { useXminsOverrides } from "@/features/xmins-overrides/api/xmins-overrides";
 
 vi.mock("@/features/search/api/search-players");
 vi.mock("@/features/mini-league/api/get-user-leagues");
+vi.mock("@/features/xmins-overrides/api/xmins-overrides", () => ({
+  useXminsOverrides: vi.fn(),
+}));
 
 vi.mock("@/features/solver/api/recommend-chips", () => ({
   useRecommendChips: () => ({
@@ -37,6 +41,7 @@ describe("SolverForm", () => {
       isLoading: false,
       error: null,
     });
+    useXminsOverrides.mockReturnValue({ data: [] });
   });
 
   it("renders with initial fields and data", () => {
@@ -128,7 +133,47 @@ describe("SolverForm", () => {
         max_transfers_per_gw: {},
         strategy_mode: "balanced",
         strategy_weight: 0.3,
+        use_xmins_overrides: true,
       }),
+    );
+  });
+
+  it("allows disabling xMins overrides and links to their admin panel", async () => {
+    const user = userEvent.setup();
+    useXminsOverrides.mockReturnValue({
+      data: [{ id: 1 }, { id: 2 }],
+    });
+
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={0}
+        onSubmit={mockOnSubmit}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    const checkbox = screen.getByRole("checkbox", {
+      name: "solverForm.useXminsOverrides",
+    });
+    expect(checkbox).toBeChecked();
+    expect(screen.getByText("solverForm.manageXminsOverrides")).toHaveAttribute(
+      "href",
+      "/xmins-overrides",
+    );
+    await user.click(checkbox);
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{ArrowDown}{Enter}");
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+
+    expect(mockOnSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ use_xmins_overrides: false }),
     );
   });
 

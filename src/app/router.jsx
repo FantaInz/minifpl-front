@@ -12,6 +12,7 @@ import SolverPage from "@/app/routes/app/solver";
 import PlansPage from "@/app/routes/app/plans";
 import PredictionsPage from "@/app/routes/app/predictions";
 import MiniLeaguePage from "@/app/routes/app/mini-league";
+import XMinsOverridesPage from "@/app/routes/app/xmins-overrides";
 import NotFoundPage from "@/app/routes/not-found";
 
 export const createAppRouter = () =>
@@ -47,6 +48,10 @@ export const createAppRouter = () =>
         {
           path: paths.app.miniLeague.path,
           element: <MiniLeaguePage />,
+        },
+        {
+          path: paths.app.xminsOverrides.path,
+          element: <XMinsOverridesPage />,
         },
       ],
     },

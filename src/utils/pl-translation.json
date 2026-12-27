@@ -37,7 +37,8 @@
     "solver": "Solver",
     "plans": "Twoje Plany",
     "predictions": "Predykcje",
-    "miniLeague": "Mini-League"
+    "miniLeague": "Mini-League",
+    "xminsOverrides": "Korekty xMins"
   },
   "solverPage": {
     "loadingSquad": "Pobieranie danych o składzie...",
@@ -124,6 +125,8 @@
     "planChipGameweek": "GW{{gameweek}}",
     "noChip": "Brak chipa",
     "recommendChips": "Sprawdź najlepszy timing chipów",
+    "useXminsOverrides": "Uwzględnij moje korekty xMins ({{count}} aktywnych)",
+    "manageXminsOverrides": "Korekty xMins",
     "recommendationError": "Nie udało się obliczyć rekomendacji chipów: {{detail}}",
     "recommendationOutsideHorizon": "Rekomendowana kolejka jest poza horyzontem.",
     "recommendationChip": "Chip",
@@ -162,6 +165,32 @@
     "player": "Zawodnik",
     "eo": "Rival EO",
     "noEo": "Brak danych o EO rywali."
+  },
+  "xminsOverrides": {
+    "title": "Korekty xMins",
+    "description": "Ustaw ręcznie przewidywane minuty zawodników dla najbliższej kolejki.",
+    "player": "Zawodnik",
+    "playerPlaceholder": "Wyszukaj zawodnika, drużynę lub pozycję",
+    "minutes": "Minuty",
+    "quickOut": "0' · out",
+    "quickReturn": "60' · powrót",
+    "quickCertain": "90' · pewniak",
+    "scope": "Zakres",
+    "nextGameweek": "Tylko najbliższa GW",
+    "allGameweeks": "Wszystkie GW",
+    "allGameweeksShort": "Wszystkie GW",
+    "nextGameweekShort": "Najbliższa GW",
+    "note": "Notatka (opcjonalna)",
+    "notePlaceholder": "np. konferencja — wraca do składu",
+    "save": "Zapisz korektę",
+    "activeTitle": "Aktywne korekty",
+    "clearAll": "Wyczyść wszystkie",
+    "clearConfirm": "Czy na pewno wyczyścić wszystkie korekty dla tej kolejki?",
+    "loading": "Pobieranie korekt...",
+    "error": "Nie udało się wykonać operacji: {{detail}}",
+    "actions": "Akcje",
+    "deletePlayer": "Usuń korektę: {{player}}",
+    "empty": "Brak korekt dla tej kolejki."
   },
   "chipNames": {
     "wildcard": "Wildcard",

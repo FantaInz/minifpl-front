@@ -6,6 +6,7 @@ import {
   Collapsible,
   Flex,
   Input,
+  Link as ChakraLink,
   NativeSelect,
   SimpleGrid,
   Stack,
@@ -15,6 +16,7 @@ import {
 import { useForm, Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import Select from "react-select";
+import { Link } from "react-router-dom";
 import { LuChevronDown } from "react-icons/lu";
 
 import { Button } from "@/components/ui/button";
@@ -26,6 +28,8 @@ import { useRecommendChips } from "@/features/solver/api/recommend-chips";
 import { useUserLeagues } from "@/features/mini-league/api/get-user-leagues";
 import LeagueSelect from "@/features/mini-league/league-select";
 import { getStoredLeagueId } from "@/features/mini-league/league-id";
+import { paths } from "@/config/paths";
+import { useXminsOverrides } from "@/features/xmins-overrides/api/xmins-overrides";
 
 const CHIPS = [
   { key: "wildcard", code: "WC" },
@@ -96,6 +100,7 @@ const SolverForm = ({
     pageNumber: 0,
     SortPoints: null,
   });
+  const { data: xminsOverrides } = useXminsOverrides();
 
   const suggestions = data?.players
     ? data.players.map((player) => ({
@@ -134,6 +139,7 @@ const SolverForm = ({
       league_id: getStoredLeagueId(),
       strategy_mode: "balanced",
       strategy_weight: 0.3,
+      use_xmins_overrides: true,
     },
   });
   const chipRecommendation = useRecommendChips();
@@ -179,6 +185,7 @@ const SolverForm = ({
       strategy_weight: Number.isFinite(data.strategy_weight)
         ? data.strategy_weight
         : 0.3,
+      use_xmins_overrides: data.use_xmins_overrides !== false,
       planned_chips: Object.fromEntries(
         Object.entries(plannedChips).filter(
           ([gameweek, chip]) =>
@@ -694,6 +701,27 @@ const SolverForm = ({
               </Field>
             </Stack>
           </FormSection>
+
+          <Flex align="center" gap={2} wrap="wrap" fontSize="sm">
+            <label
+              htmlFor="solver-use-xmins-overrides"
+              style={{ display: "flex", alignItems: "center", gap: "8px" }}
+            >
+              <input
+                id="solver-use-xmins-overrides"
+                type="checkbox"
+                {...register("use_xmins_overrides")}
+              />
+              {t("solverForm.useXminsOverrides", {
+                count: xminsOverrides?.length ?? 0,
+              })}
+            </label>
+            <ChakraLink asChild color="blue.600">
+              <Link to={paths.app.xminsOverrides.path}>
+                {t("solverForm.manageXminsOverrides")}
+              </Link>
+            </ChakraLink>
+          </Flex>
 
           <Button
             type="submit"

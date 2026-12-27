@@ -37,7 +37,8 @@
     "solver": "Solver",
     "plans": "Your Plans",
     "predictions": "Predictions",
-    "miniLeague": "Mini-League"
+    "miniLeague": "Mini-League",
+    "xminsOverrides": "xMins overrides"
   },
   "solverPage": {
     "loadingSquad": "Fetching squad data...",
@@ -124,6 +125,8 @@
     "planChipGameweek": "GW{{gameweek}}",
     "noChip": "No chip",
     "recommendChips": "Check the best chip timing",
+    "useXminsOverrides": "Include my xMins overrides ({{count}} active)",
+    "manageXminsOverrides": "xMins overrides",
     "recommendationError": "Could not calculate chip recommendations: {{detail}}",
     "recommendationOutsideHorizon": "The recommended gameweek is outside this horizon.",
     "recommendationChip": "Chip",
@@ -162,6 +165,32 @@
     "player": "Player",
     "eo": "Rival EO",
     "noEo": "No rival EO data."
+  },
+  "xminsOverrides": {
+    "title": "xMins overrides",
+    "description": "Manually set predicted player minutes for the next gameweek.",
+    "player": "Player",
+    "playerPlaceholder": "Search player, team, or position",
+    "minutes": "Minutes",
+    "quickOut": "0' · out",
+    "quickReturn": "60' · return",
+    "quickCertain": "90' · certain",
+    "scope": "Scope",
+    "nextGameweek": "Next GW only",
+    "allGameweeks": "All GWs",
+    "allGameweeksShort": "All GWs",
+    "nextGameweekShort": "Next GW",
+    "note": "Note (optional)",
+    "notePlaceholder": "e.g. press conference — back in the squad",
+    "save": "Save override",
+    "activeTitle": "Active overrides",
+    "clearAll": "Clear all",
+    "clearConfirm": "Are you sure you want to clear all overrides for this gameweek?",
+    "loading": "Loading overrides...",
+    "error": "Could not complete the operation: {{detail}}",
+    "actions": "Actions",
+    "deletePlayer": "Delete override: {{player}}",
+    "empty": "No overrides for this gameweek."
   },
   "chipNames": {
     "wildcard": "Wildcard",
