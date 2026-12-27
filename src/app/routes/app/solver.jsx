@@ -10,6 +10,7 @@ import { useUser } from "@/lib/auth";
 import { useSquad } from "@/features/solver/api/get-squad";
 import { useChipStatus } from "@/features/solver/api/get-chip-status";
 import { useOptimizeSquad } from "@/features/solver/api/optimize-squad";
+import { useSensitivityAnalysis } from "@/features/solver/api/sensitivity-analysis";
 import { useSavePlan } from "@/features/solver/api/save-plan";
 import { useNavigation } from "@/hooks/use-navigation";
 import { useTranslateError } from "@/utils/translate-error";
@@ -28,6 +29,7 @@ const SolverPage = () => {
   const [isLoadingModalOpen, setIsLoadingModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [savedPlanName, setSavedPlanName] = useState("");
+  const sensitivityRequestInFlight = React.useRef(false);
 
   const { data: squadData, isLoading: isSquadLoading } = useSquad(
     teamId || undefined,
@@ -81,11 +83,36 @@ const SolverPage = () => {
     },
   });
 
+  const {
+    mutate: checkSensitivity,
+    isPending: isSensitivityLoading,
+    error: sensitivityError,
+    data: sensitivityResult,
+  } = useSensitivityAnalysis({
+    onSettled: () => {
+      sensitivityRequestInFlight.current = false;
+    },
+  });
+
   const handleSolverFormSubmit = (data) => {
     setSavedPlanName(data.planName);
     setErrorMessage("");
     setIsLoadingModalOpen(true);
     optimizeSquad(data);
+  };
+
+  const handleSensitivityCheck = (data) => {
+    if (sensitivityRequestInFlight.current) {
+      return;
+    }
+
+    sensitivityRequestInFlight.current = true;
+    checkSensitivity({
+      ...data,
+      n_runs: 12,
+      noise_pct: 0.12,
+      seed: 42,
+    });
   };
 
   const handleCloseModal = () => {
@@ -180,6 +207,10 @@ const SolverPage = () => {
               chipStatusError={chipStatusError}
               isChipStatusLoading={isChipStatusLoading}
               onSubmit={handleSolverFormSubmit}
+              onSensitivityCheck={handleSensitivityCheck}
+              isSensitivityLoading={isSensitivityLoading}
+              sensitivityError={sensitivityError?.message}
+              sensitivityResult={sensitivityResult}
             />
           </Box>
         </Flex>

@@ -23,6 +23,7 @@ vi.mock("@/features/solver/api/recommend-chips", () => ({
 
 describe("SolverForm", () => {
   const mockOnSubmit = vi.fn();
+  const mockOnSensitivityCheck = vi.fn();
 
   const mockPlayers = [
     { id: 1, name: "Player A" },
@@ -32,6 +33,7 @@ describe("SolverForm", () => {
 
   beforeEach(() => {
     mockOnSubmit.mockClear();
+    mockOnSensitivityCheck.mockClear();
     localStorage.removeItem("miniLeagueId");
     usePlayers.mockReturnValue({
       data: { players: mockPlayers },
@@ -175,6 +177,69 @@ describe("SolverForm", () => {
     expect(mockOnSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ use_xmins_overrides: false }),
     );
+  });
+
+  it("uses the same constraints for sensitivity checks, including xMins overrides", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={0}
+        onSubmit={mockOnSubmit}
+        onSensitivityCheck={mockOnSensitivityCheck}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{ArrowDown}{Enter}");
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "solverForm.useXminsOverrides",
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.sensitivityButton" }),
+    );
+
+    expect(mockOnSensitivityCheck).toHaveBeenCalledWith(
+      expect.objectContaining({
+        planName: "My plan",
+        weeks: 2,
+        must_have: [],
+        cant_have: [],
+        max_transfers_per_gw: {},
+        use_xmins_overrides: false,
+      }),
+    );
+    expect(mockOnSubmit).not.toHaveBeenCalled();
+  });
+
+  it("shows a disabled loading button during sensitivity analysis", () => {
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={0}
+        onSubmit={mockOnSubmit}
+        onSensitivityCheck={mockOnSensitivityCheck}
+        isSensitivityLoading
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    const button = screen.getByRole("button", {
+      name: "solverForm.sensitivityLoading",
+    });
+    expect(button).toBeDisabled();
+    expect(mockOnSensitivityCheck).not.toHaveBeenCalled();
   });
 
   it("submits zero transfer caps and Mini-League strategy settings", async () => {

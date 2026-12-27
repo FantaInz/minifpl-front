@@ -7,6 +7,7 @@ import SolverPage from "./solver";
 import ThemeWrapper from "@/testing/theme-wrapper";
 
 const mockSetQueryData = vi.fn();
+const mockSensitivityMutate = vi.fn();
 
 vi.mock("@tanstack/react-query", async () => {
   const actual = await vi.importActual("@tanstack/react-query");
@@ -70,6 +71,18 @@ vi.mock("@/features/solver/api/get-chip-status", () => ({
   }),
 }));
 
+vi.mock("@/features/solver/api/sensitivity-analysis", () => ({
+  useSensitivityAnalysis: (options) => ({
+    mutate: (payload) => {
+      mockSensitivityMutate(payload);
+      options.onSettled();
+    },
+    isPending: false,
+    error: null,
+    data: null,
+  }),
+}));
+
 vi.mock("@/components/ui/pitch", () => ({
   __esModule: true,
   default: ({ players, gameweek }) => (
@@ -84,7 +97,13 @@ vi.mock("@/components/ui/pitch", () => ({
 
 vi.mock("@/features/solver/solver-form", () => ({
   __esModule: true,
-  default: ({ freeTransfers, budget, teamId, onSubmit }) => (
+  default: ({
+    freeTransfers,
+    budget,
+    teamId,
+    onSubmit,
+    onSensitivityCheck,
+  }) => (
     <div data-testid="mock-form">
       <p>Free Transfers: {freeTransfers}</p>
       <p>Budget: {budget}</p>
@@ -94,6 +113,19 @@ vi.mock("@/features/solver/solver-form", () => ({
         onClick={() => onSubmit({ planName: "My Plan" })}
       >
         Submit
+      </button>
+      <button
+        data-testid="sensitivity-button"
+        onClick={() =>
+          onSensitivityCheck({
+            weeks: 2,
+            must_have: [1],
+            cant_have: [],
+            use_xmins_overrides: false,
+          })
+        }
+      >
+        Check stability
       </button>
     </div>
   ),
@@ -186,5 +218,22 @@ describe("SolverPage", () => {
     expect(screen.getByText("Free Transfers: 2")).toBeInTheDocument();
     expect(screen.getByText("Budget: 100")).toBeInTheDocument();
     expect(screen.getByText("Team ID: 12345")).toBeInTheDocument();
+  });
+
+  it("submits the current constraints with the sensitivity defaults", async () => {
+    mockUserData.squad_id = "12345";
+
+    renderWithProviders();
+    fireEvent.click(await screen.findByTestId("sensitivity-button"));
+
+    expect(mockSensitivityMutate).toHaveBeenCalledWith({
+      weeks: 2,
+      must_have: [1],
+      cant_have: [],
+      use_xmins_overrides: false,
+      n_runs: 12,
+      noise_pct: 0.12,
+      seed: 42,
+    });
   });
 });

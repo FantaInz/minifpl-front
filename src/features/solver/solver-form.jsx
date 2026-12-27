@@ -30,6 +30,7 @@ import LeagueSelect from "@/features/mini-league/league-select";
 import { getStoredLeagueId } from "@/features/mini-league/league-id";
 import { paths } from "@/config/paths";
 import { useXminsOverrides } from "@/features/xmins-overrides/api/xmins-overrides";
+import SensitivityResults from "@/features/solver/sensitivity-results";
 
 const CHIPS = [
   { key: "wildcard", code: "WC" },
@@ -82,6 +83,10 @@ const SolverForm = ({
   chipStatusError,
   isChipStatusLoading,
   onSubmit,
+  onSensitivityCheck,
+  isSensitivityLoading,
+  sensitivityError,
+  sensitivityResult,
 }) => {
   const { t } = useTranslation();
   const [plannedChips, setPlannedChips] = React.useState({});
@@ -164,7 +169,7 @@ const SolverForm = ({
     );
   }).length;
 
-  const onFormSubmit = (data) => {
+  const getSolverPayload = (data) => {
     const lastGameweek = firstGameweek + Number(data.gameweeks.value) - 1;
     const leagueId = data.league_id?.trim()
       ? Number(data.league_id)
@@ -200,8 +205,12 @@ const SolverForm = ({
       mappedData.league_id = leagueId;
     }
 
-    onSubmit(mappedData);
+    return mappedData;
   };
+
+  const onFormSubmit = (data) => onSubmit(getSolverPayload(data));
+  const onSensitivitySubmit = (data) =>
+    onSensitivityCheck(getSolverPayload(data));
 
   const handleRecommendChips = async () => {
     if (!(await trigger("gameweeks"))) {
@@ -723,15 +732,39 @@ const SolverForm = ({
             </ChakraLink>
           </Flex>
 
-          <Button
-            type="submit"
-            colorPalette="green"
-            mt={5}
-            width={{ base: "50%", md: "20%" }}
-            mx="auto"
-          >
-            {t("solverForm.submitButton")}
-          </Button>
+          <Flex mt={5} justify="center" gap={3} wrap="wrap">
+            <Button
+              type="submit"
+              colorPalette="green"
+              width={{ base: "full", md: "auto" }}
+            >
+              {t("solverForm.submitButton")}
+            </Button>
+            {onSensitivityCheck && (
+              <Button
+                type="button"
+                variant="outline"
+                colorPalette="blue"
+                loading={isSensitivityLoading}
+                loadingText={t("solverForm.sensitivityLoading")}
+                disabled={isSensitivityLoading}
+                onClick={handleSubmit(onSensitivitySubmit)}
+              >
+                {t("solverForm.sensitivityButton")}
+              </Button>
+            )}
+          </Flex>
+
+          {sensitivityError && (
+            <Text color="red.600" role="alert">
+              {t("solverForm.sensitivityError", {
+                detail: sensitivityError,
+              })}
+            </Text>
+          )}
+          {sensitivityResult && (
+            <SensitivityResults result={sensitivityResult} />
+          )}
         </Stack>
       </form>
     </Box>
@@ -755,6 +788,23 @@ SolverForm.propTypes = {
   }),
   isChipStatusLoading: PropTypes.bool,
   onSubmit: PropTypes.func,
+  onSensitivityCheck: PropTypes.func,
+  isSensitivityLoading: PropTypes.bool,
+  sensitivityError: PropTypes.string,
+  sensitivityResult: PropTypes.shape({
+    captain_stability: PropTypes.array.isRequired,
+    transfers_in_stability: PropTypes.array.isRequired,
+    transfers_out_stability: PropTypes.array.isRequired,
+    starting_xi_stability: PropTypes.array.isRequired,
+    objective_summary: PropTypes.shape({
+      baseline_points: PropTypes.number.isRequired,
+      mean_points: PropTypes.number.isRequired,
+      min_points: PropTypes.number.isRequired,
+      max_points: PropTypes.number.isRequired,
+      std_points: PropTypes.number.isRequired,
+    }).isRequired,
+    n_runs: PropTypes.number.isRequired,
+  }),
 };
 
 export default SolverForm;
