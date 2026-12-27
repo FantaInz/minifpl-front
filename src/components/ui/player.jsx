@@ -1,17 +1,25 @@
 import React from "react";
 import PropTypes from "prop-types";
-import { Box, Image, Text, Flex } from "@chakra-ui/react";
+import { Box, Text, Flex } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
-import mapTeamIdToCode from "@/utils/team-mapper";
+import TeamShirt from "@/components/ui/team-shirt";
 import { getLastName } from "@/utils/get-last-name";
 import { Tooltip } from "./tooltip";
 
-const Player = ({ name, club_id, points }) => {
+const Player = ({ name, webName, team, position, points }) => {
   const { t } = useTranslation();
 
-  const clubCode = mapTeamIdToCode(club_id);
-  const lastName = getLastName(name);
+  const displayName = webName || getLastName(name);
+  const hasVisiblePoints =
+    points?.mode === "both"
+      ? (points.actual !== undefined && points.actual !== null) ||
+        (points.expected !== undefined && points.expected !== null)
+      : points?.mode === "actual"
+        ? points.actual !== undefined && points.actual !== null
+        : points?.mode === "expected" &&
+          points.expected !== undefined &&
+          points.expected !== null;
 
   const renderPoints = () => {
     const { actual, expected, mode } = points;
@@ -138,11 +146,9 @@ const Player = ({ name, club_id, points }) => {
       width={{ base: "50px", sm: "70px", md: "80px", lg: "100px" }}
       maxW="100px"
     >
-      <Image
-        src={`/src/assets/koszulki/${clubCode}.svg`}
-        alt={`${clubCode} shirt`}
-        boxSize={{ base: "30px", sm: "40px", md: "50px" }}
-      />
+      <Box boxSize={{ base: "30px", sm: "40px", md: "50px" }}>
+        <TeamShirt team={team} position={position} />
+      </Box>
       <Box
         py={[0, 1]}
         bg="white"
@@ -156,14 +162,17 @@ const Player = ({ name, club_id, points }) => {
           whiteSpace="nowrap"
           textOverflow="ellipsis"
           overflow="hidden"
-          title={lastName}
+          title={displayName}
         >
-          {lastName}
+          {displayName}
         </Text>
 
-        <Box my={[0, 1]} borderBottom="1px solid black" width="100%" />
-
-        <Flex justify="center">{renderPoints()}</Flex>
+        {hasVisiblePoints && (
+          <>
+            <Box my={[0, 1]} borderBottom="1px solid black" width="100%" />
+            <Flex justify="center">{renderPoints()}</Flex>
+          </>
+        )}
       </Box>
     </Flex>
   );
@@ -171,12 +180,21 @@ const Player = ({ name, club_id, points }) => {
 
 Player.propTypes = {
   name: PropTypes.string.isRequired,
-  club_id: PropTypes.number.isRequired,
+  webName: PropTypes.string,
+  team: PropTypes.oneOfType([
+    PropTypes.string,
+    PropTypes.shape({
+      code: PropTypes.string,
+      short_name: PropTypes.string,
+      name: PropTypes.string,
+    }),
+  ]).isRequired,
+  position: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   points: PropTypes.shape({
     actual: PropTypes.number,
     expected: PropTypes.number,
-    mode: PropTypes.oneOf(["actual", "expected", "both"]).isRequired,
-  }).isRequired,
+    mode: PropTypes.oneOf(["actual", "expected", "both"]),
+  }),
 };
 
 export default Player;
