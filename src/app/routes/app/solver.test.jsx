@@ -62,6 +62,14 @@ vi.mock("@/features/solver/api/get-squad", async (importOriginal) => {
   };
 });
 
+vi.mock("@/features/solver/api/get-chip-status", () => ({
+  useChipStatus: () => ({
+    data: null,
+    error: null,
+    isLoading: false,
+  }),
+}));
+
 vi.mock("@/components/ui/pitch", () => ({
   __esModule: true,
   default: ({ players, gameweek }) => (

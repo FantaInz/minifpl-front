@@ -86,7 +86,37 @@
     "mustHavePlaceholder": "Wybierz graczy",
     "avoidPlayers": "Gracze do unikania",
     "avoidPlaceholder": "Wybierz graczy",
+    "chipStatusTitle": "Status chipów",
+    "chipStatusLoading": "Pobieranie statusu chipów...",
+    "chipStatusError": "Nie udało się pobrać statusu chipów: {{detail}}",
+    "chipUsedGameweeks": "Użyty w kolejce: {{gameweeks}}",
+    "chipNeverUsed": "nigdy",
+    "chipHalfStatus": "GW1-19: {{firstHalf}}; GW20-38: {{secondHalf}}",
+    "available": "Dostępny",
+    "unavailable": "niedostępny",
+    "chipUsedGameweek": "Użyty GW{{gameweek}}",
+    "chipRenewal": "Odnowienie w GW{{gameweek}}",
+    "chipRenewalNotice": "Pełny zestaw chipów odnawia się w GW20.",
+    "planChipTitle": "Zaplanuj chip",
+    "planChipGameweek": "GW{{gameweek}}",
+    "noChip": "Brak chipa",
+    "recommendChips": "Sprawdź najlepszy timing chipów",
+    "recommendationError": "Nie udało się obliczyć rekomendacji chipów: {{detail}}",
+    "recommendationOutsideHorizon": "Rekomendowana kolejka jest poza horyzontem.",
+    "recommendationChip": "Chip",
+    "recommendationGameweek": "Najlepsza GW",
+    "recommendationGain": "Zysk (+pkt vs brak chipa)",
+    "recommendationGainBadge": "{{gain}} pkt",
+    "recommendationAction": "Akcja",
+    "applyRecommendation": "Ustaw w solverze",
+    "noRecommendations": "Brak rekomendacji chipów dla tego horyzontu.",
     "submitButton": "Uruchom"
+  },
+  "chipNames": {
+    "wildcard": "Wildcard",
+    "freehit": "Free Hit",
+    "bboost": "Bench Boost",
+    "3xc": "Triple Captain"
   },
   "planDetails": {
     "title": "Szczegóły Planu",
@@ -95,7 +125,8 @@
     "noCaptain": "Brak kapitana",
     "transferOut": "Sprzedaż",
     "transferIn": "Kupno",
-    "noTransfers": "Brak transferów"
+    "noTransfers": "Brak transferów",
+    "activeChip": "Aktywny chip: {{chip}}"
   },
   "planSelector": {
     "placeholder": "Wybierz plan"
@@ -166,6 +197,7 @@
     "userExists": "Użytkownik z tą nazwą użytkownika lub adresem e-mail już istnieje.",
     "optimizationFailed": "Nie można spełnić wymagań.",
     "defaultSolverError": "Wystąpił błąd podczas optymalizacji.",
+    "planSave": "Nie udało się zapisać planu: {{detail}}",
     "title": "Błąd",
     "maxWeekFetch": "Nie udało się pobrać danych o maksymalnej kolejce.",
     "playerFetch": "Nie udało się pobrać wyników wyszukiwania graczy."

@@ -8,6 +8,7 @@ import SolverForm from "@/features/solver/solver-form";
 import LoadingModal from "@/components/ui/loading-modal";
 import { useUser } from "@/lib/auth";
 import { useSquad } from "@/features/solver/api/get-squad";
+import { useChipStatus } from "@/features/solver/api/get-chip-status";
 import { useOptimizeSquad } from "@/features/solver/api/optimize-squad";
 import { useSavePlan } from "@/features/solver/api/save-plan";
 import { useNavigation } from "@/hooks/use-navigation";
@@ -37,6 +38,13 @@ const SolverPage = () => {
       },
     },
   );
+  const {
+    data: chipStatus,
+    error: chipStatusError,
+    isLoading: isChipStatusLoading,
+  } = useChipStatus(teamId || undefined, {
+    queryConfig: { enabled: !!teamId },
+  });
 
   const { mutate: savePlan } = useSavePlan({
     onSuccess: async () => {
@@ -167,6 +175,10 @@ const SolverPage = () => {
               )}
               teamId={teamId}
               teamName={squadData?.name}
+              lastUpdate={squadData?.lastUpdate}
+              chipStatus={chipStatus}
+              chipStatusError={chipStatusError}
+              isChipStatusLoading={isChipStatusLoading}
               onSubmit={handleSolverFormSubmit}
             />
           </Box>

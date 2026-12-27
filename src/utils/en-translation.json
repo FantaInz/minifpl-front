@@ -86,7 +86,37 @@
     "mustHavePlaceholder": "Select players",
     "avoidPlayers": "Avoid Players",
     "avoidPlaceholder": "Select players",
+    "chipStatusTitle": "Chip status",
+    "chipStatusLoading": "Loading chip status...",
+    "chipStatusError": "Could not load chip status: {{detail}}",
+    "chipUsedGameweeks": "Used in GW: {{gameweeks}}",
+    "chipNeverUsed": "never",
+    "chipHalfStatus": "GW1-19: {{firstHalf}}; GW20-38: {{secondHalf}}",
+    "available": "Available",
+    "unavailable": "unavailable",
+    "chipUsedGameweek": "Used GW{{gameweek}}",
+    "chipRenewal": "Renews at GW{{gameweek}}",
+    "chipRenewalNotice": "The full set of chips renews in GW20.",
+    "planChipTitle": "Plan a chip",
+    "planChipGameweek": "GW{{gameweek}}",
+    "noChip": "No chip",
+    "recommendChips": "Check the best chip timing",
+    "recommendationError": "Could not calculate chip recommendations: {{detail}}",
+    "recommendationOutsideHorizon": "The recommended gameweek is outside this horizon.",
+    "recommendationChip": "Chip",
+    "recommendationGameweek": "Best GW",
+    "recommendationGain": "Gain (+pts vs no chip)",
+    "recommendationGainBadge": "{{gain}} pts",
+    "recommendationAction": "Action",
+    "applyRecommendation": "Set in solver",
+    "noRecommendations": "No chip recommendations are available for this horizon.",
     "submitButton": "Run"
+  },
+  "chipNames": {
+    "wildcard": "Wildcard",
+    "freehit": "Free Hit",
+    "bboost": "Bench Boost",
+    "3xc": "Triple Captain"
   },
   "planDetails": {
     "title": "Plan Details",
@@ -95,7 +125,8 @@
     "noCaptain": "No captain",
     "transferOut": "Transfers Out",
     "transferIn": "Transfers In",
-    "noTransfers": "No transfers"
+    "noTransfers": "No transfers",
+    "activeChip": "Active chip: {{chip}}"
   },
   "planSelector": {
     "placeholder": "Select a plan"
@@ -209,6 +240,7 @@
     "userExists": "A user with this username or email already exists.",
     "optimizationFailed": "Optimization failed, probably due to unfeasible constraints.",
     "defaultSolverError": "An error occurred during optimization.",
+    "planSave": "Could not save the plan: {{detail}}",
     "maxWeekFetch": "Failed to fetch maximum gameweek data.",
     "playerFetch": "Failed to fetch player search results."
   },

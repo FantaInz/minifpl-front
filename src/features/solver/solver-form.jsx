@@ -1,6 +1,15 @@
 import React from "react";
 import PropTypes from "prop-types";
-import { Box, Stack, Input } from "@chakra-ui/react";
+import {
+  Badge,
+  Box,
+  Input,
+  NativeSelect,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+} from "@chakra-ui/react";
 import { useForm, Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import Select from "react-select";
@@ -10,9 +19,28 @@ import { Field } from "@/components/ui/field";
 import customStyles from "@/config/select-styles";
 import { DataListItem, DataListRoot } from "@/components/ui/data-list";
 import { usePlayers } from "@/features/search/api/search-players";
+import { useRecommendChips } from "@/features/solver/api/recommend-chips";
 
-const SolverForm = ({ freeTransfers, budget, teamId, teamName, onSubmit }) => {
+const CHIPS = [
+  { key: "wildcard", code: "WC" },
+  { key: "freehit", code: "FH" },
+  { key: "bboost", code: "BB" },
+  { key: "3xc", code: "TC" },
+];
+
+const SolverForm = ({
+  freeTransfers,
+  budget,
+  teamId,
+  teamName,
+  lastUpdate,
+  chipStatus,
+  chipStatusError,
+  isChipStatusLoading,
+  onSubmit,
+}) => {
   const { t } = useTranslation();
+  const [plannedChips, setPlannedChips] = React.useState({});
   const { data } = usePlayers({
     pageSize: 1000,
     pageNumber: 0,
@@ -26,10 +54,13 @@ const SolverForm = ({ freeTransfers, budget, teamId, teamName, onSubmit }) => {
       }))
     : [];
 
-  const gameweeksOptions = Array.from({ length: 5 }, (_, i) => ({
-    label: `${i + 1}`,
-    value: `${i + 1}`,
-  }));
+  const gameweeksOptions = Array.from(
+    { length: Math.max(0, Math.min(5, 38 - Number(lastUpdate || 0))) },
+    (_, i) => ({
+      label: `${i + 1}`,
+      value: `${i + 1}`,
+    }),
+  );
 
   const items = [
     { label: t("solverForm.teamId"), value: teamId },
@@ -42,23 +73,91 @@ const SolverForm = ({ freeTransfers, budget, teamId, teamName, onSubmit }) => {
     register,
     handleSubmit,
     control,
+    watch,
+    getValues,
+    trigger,
+    setError,
     formState: { errors },
   } = useForm({
     defaultValues: {
       planName: "",
     },
   });
+  const chipRecommendation = useRecommendChips();
+  const selectedWeeks = Number(watch("gameweeks")?.value || 0);
+  const currentGameweek = Number(lastUpdate || 1);
+  const firstGameweek = Number(lastUpdate || 0) + 1;
+  const plannedGameweeks = Array.from(
+    { length: selectedWeeks },
+    (_, index) => firstGameweek + index,
+  );
 
   const onFormSubmit = (data) => {
+    const lastGameweek = firstGameweek + Number(data.gameweeks.value) - 1;
     const mappedData = {
       planName: data.planName,
-      weeks: data.gameweeks.value[0],
+      weeks: Number(data.gameweeks.value),
       must_have: data.playersToKeep?.map((player) => player.value - 1) || [],
       cant_have: data.playersToAvoid?.map((player) => player.value - 1) || [],
+      planned_chips: Object.fromEntries(
+        Object.entries(plannedChips).filter(
+          ([gameweek, chip]) =>
+            chip &&
+            Number(gameweek) >= firstGameweek &&
+            Number(gameweek) <= lastGameweek,
+        ),
+      ),
     };
 
     onSubmit(mappedData);
   };
+
+  const handleRecommendChips = async () => {
+    if (!(await trigger("gameweeks"))) {
+      return;
+    }
+
+    const values = getValues();
+    chipRecommendation.mutate({
+      squadId: teamId,
+      data: {
+        weeks: Number(values.gameweeks.value),
+        must_have:
+          values.playersToKeep?.map((player) => player.value - 1) || [],
+        cant_have:
+          values.playersToAvoid?.map((player) => player.value - 1) || [],
+        sell_prices: {},
+      },
+    });
+  };
+
+  const applyRecommendation = (recommendation) => {
+    const gameweek = Number(recommendation.gameweek);
+    if (!plannedGameweeks.includes(gameweek)) {
+      setError("gameweeks", {
+        message: t("solverForm.recommendationOutsideHorizon"),
+      });
+      return;
+    }
+
+    setPlannedChips((current) => {
+      const sameHalf = gameweek <= 19;
+      const next = Object.fromEntries(
+        Object.entries(current).filter(
+          ([plannedGameweek, chip]) =>
+            Number(plannedGameweek) !== gameweek &&
+            !(
+              chip === recommendation.chip &&
+              Number(plannedGameweek) <= 19 === sameHalf
+            ),
+        ),
+      );
+      next[gameweek] = recommendation.chip;
+      return next;
+    });
+  };
+
+  const recommendationByChip = chipRecommendation.data?.best_by_chip || {};
 
   return (
     <Box
@@ -102,10 +201,12 @@ const SolverForm = ({ freeTransfers, budget, teamId, teamName, onSubmit }) => {
           </Field>
 
           <Field
-            label={t("solverForm.gameweeks")}
             invalid={!!errors.gameweeks}
             errorText={errors.gameweeks?.message}
           >
+            <label htmlFor="solver-gameweeks">
+              {t("solverForm.gameweeks")}
+            </label>
             <Controller
               name="gameweeks"
               control={control}
@@ -115,6 +216,7 @@ const SolverForm = ({ freeTransfers, budget, teamId, teamName, onSubmit }) => {
               render={({ field }) => (
                 <Select
                   {...field}
+                  inputId="solver-gameweeks"
                   options={gameweeksOptions}
                   placeholder={t("solverForm.gameweeksPlaceholder")}
                   styles={customStyles({
@@ -125,6 +227,237 @@ const SolverForm = ({ freeTransfers, budget, teamId, teamName, onSubmit }) => {
               )}
             />
           </Field>
+
+          <Box>
+            <Text fontWeight="semibold" mb={2}>
+              {t("solverForm.chipStatusTitle")}
+            </Text>
+            {chipStatusError ? (
+              <Text role="alert" color="red.600">
+                {t("solverForm.chipStatusError", {
+                  detail: chipStatusError.message,
+                })}
+              </Text>
+            ) : isChipStatusLoading ? (
+              <Text>{t("solverForm.chipStatusLoading")}</Text>
+            ) : (
+              <>
+                {currentGameweek <= 19 && (
+                  <Text
+                    bg="gray.50"
+                    borderWidth="1px"
+                    borderColor="gray.200"
+                    borderRadius="md"
+                    color="gray.600"
+                    fontSize="sm"
+                    mb={3}
+                    px={3}
+                    py={2}
+                  >
+                    {t("solverForm.chipRenewalNotice")}
+                  </Text>
+                )}
+                <SimpleGrid columns={{ base: 2, md: 4 }} gap={3}>
+                  {CHIPS.map(({ key }) => {
+                    const status = chipStatus?.[key];
+                    const available =
+                      currentGameweek <= 19
+                        ? status?.available_first_half
+                        : status?.available_second_half;
+                    const usedGameweek = status?.used_events?.find(
+                      (gameweek) =>
+                        currentGameweek <= 19 ? gameweek <= 19 : gameweek >= 20,
+                    );
+                    const statusLabel = available
+                      ? t("solverForm.available")
+                      : usedGameweek
+                        ? t("solverForm.chipUsedGameweek", {
+                            gameweek: usedGameweek,
+                          })
+                        : t("solverForm.unavailable");
+                    return (
+                      <Box
+                        key={key}
+                        bg="gray.50"
+                        borderColor="gray.200"
+                        borderRadius="md"
+                        borderWidth="1px"
+                        p={3}
+                      >
+                        <Stack align="start" gap={2}>
+                          <Text fontWeight="medium">
+                            {t(`chipNames.${key}`)}
+                          </Text>
+                          <Badge
+                            colorPalette={
+                              available
+                                ? "green"
+                                : usedGameweek
+                                  ? "gray"
+                                  : "orange"
+                            }
+                            variant="subtle"
+                          >
+                            {statusLabel}
+                          </Badge>
+                        </Stack>
+                      </Box>
+                    );
+                  })}
+                </SimpleGrid>
+              </>
+            )}
+          </Box>
+
+          <Box>
+            <Text fontWeight="semibold" mb={2}>
+              {t("solverForm.planChipTitle")}
+            </Text>
+            <SimpleGrid columns={{ base: 2, md: 3 }} gap={3}>
+              {plannedGameweeks.map((gameweek) => (
+                <Field key={gameweek}>
+                  <label htmlFor={`planned-chip-${gameweek}`}>
+                    {t("solverForm.planChipGameweek", { gameweek })}
+                  </label>
+                  <NativeSelect.Root size="sm" width="full">
+                    <NativeSelect.Field
+                      id={`planned-chip-${gameweek}`}
+                      value={plannedChips[gameweek] || ""}
+                      onChange={(event) =>
+                        setPlannedChips((current) => ({
+                          ...current,
+                          [gameweek]: event.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">{t("solverForm.noChip")}</option>
+                      {CHIPS.map(({ key, code }) => {
+                        const status = chipStatus?.[key];
+                        const available =
+                          gameweek <= 19
+                            ? status?.available_first_half
+                            : status?.available_second_half;
+                        const usedElsewhereInHalf = Object.entries(
+                          plannedChips,
+                        ).some(
+                          ([plannedGameweek, plannedChip]) =>
+                            plannedChip === key &&
+                            Number(plannedGameweek) !== gameweek &&
+                            Number(plannedGameweek) <= 19 === gameweek <= 19,
+                        );
+
+                        return (
+                          <option
+                            key={key}
+                            value={key}
+                            disabled={!available || usedElsewhereInHalf}
+                          >
+                            {code} - {t(`chipNames.${key}`)}
+                          </option>
+                        );
+                      })}
+                    </NativeSelect.Field>
+                    <NativeSelect.Indicator />
+                  </NativeSelect.Root>
+                </Field>
+              ))}
+            </SimpleGrid>
+          </Box>
+
+          <Box>
+            <Button
+              type="button"
+              colorPalette="blue"
+              variant="outline"
+              onClick={handleRecommendChips}
+              loading={chipRecommendation.isPending}
+              disabled={!teamId || !selectedWeeks}
+            >
+              {t("solverForm.recommendChips")}
+            </Button>
+            {chipRecommendation.error && (
+              <Text role="alert" color="red.600" mt={2}>
+                {t("solverForm.recommendationError", {
+                  detail: chipRecommendation.error.message,
+                })}
+              </Text>
+            )}
+            {chipRecommendation.data && (
+              <Table.ScrollArea borderWidth="1px" borderRadius="md" mt={4}>
+                <Table.Root size="sm" striped variant="outline">
+                  <Table.Header>
+                    <Table.Row>
+                      <Table.ColumnHeader>
+                        {t("solverForm.recommendationChip")}
+                      </Table.ColumnHeader>
+                      <Table.ColumnHeader>
+                        {t("solverForm.recommendationGameweek")}
+                      </Table.ColumnHeader>
+                      <Table.ColumnHeader>
+                        {t("solverForm.recommendationGain")}
+                      </Table.ColumnHeader>
+                      <Table.ColumnHeader>
+                        {t("solverForm.recommendationAction")}
+                      </Table.ColumnHeader>
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    {CHIPS.map(({ key }) => {
+                      const recommendation = recommendationByChip[key];
+                      return (
+                        <Table.Row key={key}>
+                          <Table.Cell>{t(`chipNames.${key}`)}</Table.Cell>
+                          <Table.Cell>
+                            {recommendation?.gameweek ?? "—"}
+                          </Table.Cell>
+                          <Table.Cell>
+                            {recommendation && (
+                              <Badge
+                                colorPalette={
+                                  Number(recommendation.gain_vs_baseline) >= 0
+                                    ? "green"
+                                    : "orange"
+                                }
+                                variant="subtle"
+                              >
+                                {t("solverForm.recommendationGainBadge", {
+                                  gain: `${
+                                    Number(recommendation.gain_vs_baseline) >= 0
+                                      ? "+"
+                                      : ""
+                                  }${Number(
+                                    recommendation.gain_vs_baseline,
+                                  ).toFixed(2)}`,
+                                })}
+                              </Badge>
+                            )}
+                            {!recommendation && "—"}
+                          </Table.Cell>
+                          <Table.Cell>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={!recommendation}
+                              onClick={() =>
+                                recommendation &&
+                                applyRecommendation(recommendation)
+                              }
+                            >
+                              {t("solverForm.applyRecommendation")}
+                            </Button>
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })}
+                  </Table.Body>
+                </Table.Root>
+                {Object.keys(recommendationByChip).length === 0 && (
+                  <Text mt={2}>{t("solverForm.noRecommendations")}</Text>
+                )}
+              </Table.ScrollArea>
+            )}
+          </Box>
 
           <Field label={t("solverForm.mustHavePlayers")}>
             <Controller
@@ -184,8 +517,19 @@ const SolverForm = ({ freeTransfers, budget, teamId, teamName, onSubmit }) => {
 SolverForm.propTypes = {
   freeTransfers: PropTypes.number.isRequired,
   budget: PropTypes.number.isRequired,
-  teamId: PropTypes.string.isRequired,
+  teamId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
   teamName: PropTypes.string.isRequired,
+  lastUpdate: PropTypes.number,
+  chipStatus: PropTypes.shape({
+    wildcard: PropTypes.object,
+    freehit: PropTypes.object,
+    bboost: PropTypes.object,
+    "3xc": PropTypes.object,
+  }),
+  chipStatusError: PropTypes.shape({
+    message: PropTypes.string,
+  }),
+  isChipStatusLoading: PropTypes.bool,
   onSubmit: PropTypes.func,
 };
 

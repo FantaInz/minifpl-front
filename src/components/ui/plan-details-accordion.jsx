@@ -34,6 +34,12 @@ const PlanDetailsAccordion = ({ planDetails }) => {
             const gw = planDetails.start_gameweek + i;
             const squad = planDetails.squads[i];
             const transfers = planDetails.transfers[i];
+            const chipCode = {
+              wildcard: "WC",
+              freehit: "FH",
+              bboost: "BB",
+              "3xc": "TC",
+            }[squad?.active_chip];
 
             return (
               <AccordionItem key={gw} value={`gw-${gw}`}>
@@ -42,6 +48,24 @@ const PlanDetailsAccordion = ({ planDetails }) => {
                     gameweek: gw,
                     points: squad?.estimated_points || "??",
                   })}
+                  {chipCode && (
+                    <Box
+                      as="span"
+                      aria-label={t("planDetails.activeChip", {
+                        chip: t(`chipNames.${squad.active_chip}`),
+                      })}
+                      title={t(`chipNames.${squad.active_chip}`)}
+                      px={2}
+                      py={0.5}
+                      borderRadius="full"
+                      backgroundColor="purple.100"
+                      color="purple.900"
+                      fontSize="sm"
+                      fontWeight="bold"
+                    >
+                      {chipCode}
+                    </Box>
+                  )}
                 </AccordionItemTrigger>
                 <AccordionItemContent>
                   <DataListRoot
