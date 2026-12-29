@@ -44,4 +44,24 @@ describe("Player", () => {
     expect(screen.getByText("Evanilson")).toBeInTheDocument();
     expect(screen.queryByText("Barbosa")).not.toBeInTheDocument();
   });
+
+  it("places the captain badge outside the card and formats expected points when requested", () => {
+    render(
+      <Player
+        name="David Raya"
+        team={{ name: "Arsenal" }}
+        isCaptain
+        fixedExpectedPoints
+        points={{ actual: 2, expected: 3.6, mode: "both" }}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    expect(screen.getByText("3.60")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByLabelText("dreamTeam.captain")).toHaveTextContent("C");
+    expect(screen.getByText("Raya").parentElement).not.toContainElement(
+      screen.getByLabelText("dreamTeam.captain"),
+    );
+  });
 });

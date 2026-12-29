@@ -78,8 +78,9 @@ describe("DreamTeamPage", () => {
       await screen.findByText("85.0M / 100.0M", { exact: false }),
     ).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("/api/squad/dream_team/19");
-    expect(screen.getByText("dreamTeam.points: 51.00")).toBeInTheDocument();
-    expect(screen.getByText("dreamTeam.captain: Player 5")).toBeInTheDocument();
+    expect(screen.getByText("51.00")).toBeInTheDocument();
+    expect(screen.getByText("dreamTeam.points")).toBeInTheDocument();
+    expect(screen.getAllByText("dreamTeam.captain")).toHaveLength(1);
     expect(screen.getByLabelText("dreamTeam.captain")).toHaveTextContent("C");
     expect(screen.getAllByText("4.25")).toHaveLength(15);
     const bench = screen.getByText("dreamTeam.bench").parentElement;
@@ -94,21 +95,36 @@ describe("DreamTeamPage", () => {
 
   it("fetches a different gameweek when selected", async () => {
     renderPage();
-    await screen.findByText("dreamTeam.points: 51.00");
+    await screen.findByText("51.00");
     fireEvent.change(screen.getByLabelText("dreamTeam.gameweek"), {
       target: { value: "20" },
     });
-    expect(
-      await screen.findByText("dreamTeam.points: 51.00"),
-    ).toBeInTheDocument();
+
+    expect(await screen.findByText("51.00")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("/api/squad/dream_team/20");
     fireEvent.change(screen.getByLabelText("dreamTeam.gameweek"), {
       target: { value: "19" },
     });
-    expect(
-      await screen.findByText("dreamTeam.points: 51.00"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("51.00")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledTimes(3);
+  });
+
+  it("shows two decimal places for starters and substitutes", async () => {
+    api.get.mockResolvedValue({
+      ...result,
+      team: [
+        { ...team[0], expectedPoints: Array(38).fill("3.6") },
+        ...team.slice(1),
+      ],
+      subs: [
+        { ...subs[0], expectedPoints: Array(38).fill("5") },
+        ...subs.slice(1),
+      ],
+    });
+    renderPage();
+
+    expect(await screen.findByText("3.60")).toBeInTheDocument();
+    expect(screen.getByText("5.00")).toBeInTheDocument();
   });
 
   it("shows an API error", async () => {

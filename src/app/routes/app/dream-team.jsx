@@ -1,5 +1,14 @@
 import React from "react";
-import { Box, Flex, Heading, Spinner, Stack, Text } from "@chakra-ui/react";
+import {
+  Box,
+  Flex,
+  Heading,
+  NativeSelect,
+  SimpleGrid,
+  Spinner,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import Pitch from "@/components/ui/pitch";
@@ -46,9 +55,50 @@ const DreamTeamPage = () => {
   const totalPrice = players.reduce((total, player) => total + player.price, 0);
 
   return (
-    <Box p={{ base: 4, md: 8 }} bg="white" borderRadius="lg">
+    <Box
+      p={{ base: 4, md: 8 }}
+      bg="white"
+      borderRadius="lg"
+      maxW="720px"
+      mx="auto"
+    >
       <Stack gap={5}>
-        <Heading size="2xl">{t("dreamTeam.title")}</Heading>
+        <Flex
+          justify="space-between"
+          align={{ base: "stretch", sm: "end" }}
+          direction={{ base: "column", sm: "row" }}
+          gap={4}
+        >
+          <Heading size="2xl">{t("dreamTeam.title")}</Heading>
+          {!loadingRange && !maxError && max >= 1 && (
+            <Box minW={{ sm: "160px" }}>
+              <Text as="label" htmlFor="dream-team-week" fontWeight="medium">
+                {t("dreamTeam.gameweek")}
+              </Text>
+              <NativeSelect.Root mt={1}>
+                <NativeSelect.Field
+                  id="dream-team-week"
+                  value={week ?? ""}
+                  onChange={(event) =>
+                    setSelectedWeek(Number(event.target.value))
+                  }
+                >
+                  <option value="" disabled>
+                    {t("dreamTeam.chooseGameweek")}
+                  </option>
+                  {Array.from({ length: max }, (_, index) => index + 1).map(
+                    (value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ),
+                  )}
+                </NativeSelect.Field>
+                <NativeSelect.Indicator />
+              </NativeSelect.Root>
+            </Box>
+          )}
+        </Flex>
         {loadingRange ? (
           <Flex gap={3} align="center">
             <Spinner role="status" />
@@ -68,27 +118,6 @@ const DreamTeamPage = () => {
               </Text>
             )}
             {!nextWeek && <Text>{t("dreamTeam.noUpcoming")}</Text>}
-            <Box>
-              <label htmlFor="dream-team-week">{t("dreamTeam.gameweek")}</label>{" "}
-              <select
-                id="dream-team-week"
-                value={week ?? ""}
-                onChange={(event) =>
-                  setSelectedWeek(Number(event.target.value))
-                }
-              >
-                <option value="" disabled>
-                  {t("dreamTeam.chooseGameweek")}
-                </option>
-                {Array.from({ length: max }, (_, index) => index + 1).map(
-                  (value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ),
-                )}
-              </select>
-            </Box>
             {week && isFetching ? (
               <Flex gap={3} align="center">
                 <Spinner role="status" />
@@ -102,28 +131,54 @@ const DreamTeamPage = () => {
               <Text>{t("dreamTeam.empty")}</Text>
             ) : data?.team?.length ? (
               <>
-                <Stack gap={1}>
-                  <Text>
-                    {t("dreamTeam.budget")}: {(totalPrice / 10).toFixed(1)}M /
-                    100.0M
-                  </Text>
-                  <Text>
-                    {t("dreamTeam.points")}:{" "}
-                    {Number(data.estimated_points).toFixed(2)}
-                  </Text>
-                  {data.captain && (
-                    <Text>
-                      {t("dreamTeam.captain")}:{" "}
-                      {data.captain.webName || data.captain.name}
+                <SimpleGrid columns={3} gap={{ base: 2, sm: 3 }}>
+                  <Box
+                    p={{ base: 2, sm: 4 }}
+                    bg="gray.50"
+                    borderWidth="1px"
+                    borderRadius="lg"
+                  >
+                    <Text fontSize="sm" color="gray.600">
+                      {t("dreamTeam.budget")}
                     </Text>
-                  )}
-                </Stack>
+                    <Text fontWeight="bold">
+                      {(totalPrice / 10).toFixed(1)}M / 100.0M
+                    </Text>
+                  </Box>
+                  <Box
+                    p={{ base: 2, sm: 4 }}
+                    bg="gray.50"
+                    borderWidth="1px"
+                    borderRadius="lg"
+                  >
+                    <Text fontSize="sm" color="gray.600">
+                      {t("dreamTeam.points")}
+                    </Text>
+                    <Text fontWeight="bold">
+                      {Number(data.estimated_points).toFixed(2)}
+                    </Text>
+                  </Box>
+                  <Box
+                    p={{ base: 2, sm: 4 }}
+                    bg="gray.50"
+                    borderWidth="1px"
+                    borderRadius="lg"
+                  >
+                    <Text fontSize="sm" color="gray.600">
+                      {t("dreamTeam.captain")}
+                    </Text>
+                    <Text fontWeight="bold">
+                      {data.captain?.webName || data.captain?.name || "-"}
+                    </Text>
+                  </Box>
+                </SimpleGrid>
                 <Pitch
                   players={players}
                   gameweek={week}
                   displayMode="expected"
                   captainId={data.captain?.id}
                   showBenchPrices
+                  fixedExpectedPoints
                   benchHeading={t("dreamTeam.bench")}
                 />
               </>

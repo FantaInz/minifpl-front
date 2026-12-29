@@ -75,6 +75,7 @@ const Pitch = ({
   captainId,
   showBenchPrices,
   benchHeading,
+  fixedExpectedPoints,
 }) => {
   const { benchPlayers, mainPlayers } = splitPlayersByPickOrder(players);
 
@@ -94,6 +95,7 @@ const Pitch = ({
             position={getPlayerRole(player)}
             points={displayPoints}
             isCaptain={player.id === captainId}
+            fixedExpectedPoints={fixedExpectedPoints}
           />
         );
       })}
@@ -109,7 +111,8 @@ const Pitch = ({
         width="100%"
         aspectRatio="2 / 3"
         p={4}
-        bgImage={`url(${footballField})`}
+        bg="green.600"
+        bgImage={`url("${footballField}")`}
         bgSize="contain"
         bgPosition="center top"
         bgRepeat="no-repeat"
@@ -149,6 +152,7 @@ const Pitch = ({
                   position={getPlayerRole(player)}
                   points={displayPoints}
                   price={showBenchPrices ? player.price : undefined}
+                  fixedExpectedPoints={fixedExpectedPoints}
                 />
               );
             })}
@@ -186,6 +190,7 @@ Pitch.propTypes = {
   captainId: PropTypes.number,
   showBenchPrices: PropTypes.bool,
   benchHeading: PropTypes.string,
+  fixedExpectedPoints: PropTypes.bool,
 };
 
 export default Pitch;

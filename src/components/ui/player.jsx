@@ -15,6 +15,7 @@ const Player = ({
   points,
   isCaptain,
   price,
+  fixedExpectedPoints,
 }) => {
   const { t } = useTranslation();
 
@@ -31,6 +32,8 @@ const Player = ({
 
   const renderPoints = () => {
     const { actual, expected, mode } = points;
+    const formattedExpected =
+      fixedExpectedPoints && expected != null ? expected.toFixed(2) : expected;
 
     if (mode === "both") {
       if (
@@ -65,7 +68,9 @@ const Player = ({
             </Tooltip>
             <Tooltip
               showArrow
-              content={t("player.expectedPoints", { expected })}
+              content={t("player.expectedPoints", {
+                expected: formattedExpected,
+              })}
             >
               <Box
                 bg="blue.100"
@@ -79,7 +84,7 @@ const Player = ({
                   fontSize={{ base: "xs", sm: "sm", md: "md" }}
                   fontWeight="bold"
                 >
-                  {expected}
+                  {formattedExpected}
                 </Text>
               </Box>
             </Tooltip>
@@ -106,7 +111,12 @@ const Player = ({
         );
       } else if (expected !== undefined && expected !== null) {
         return (
-          <Tooltip showArrow content={t("player.expectedPoints", { expected })}>
+          <Tooltip
+            showArrow
+            content={t("player.expectedPoints", {
+              expected: formattedExpected,
+            })}
+          >
             <Box
               bg="blue.100"
               color="blue.800"
@@ -118,7 +128,7 @@ const Player = ({
                 fontSize={{ base: "xs", sm: "sm", md: "md" }}
                 fontWeight="bold"
               >
-                {expected}
+                {formattedExpected}
               </Text>
             </Box>
           </Tooltip>
@@ -129,12 +139,12 @@ const Player = ({
     const tooltipText =
       mode === "actual"
         ? t("player.receivedPoints", { actual })
-        : t("player.expectedPoints", { expected });
+        : t("player.expectedPoints", { expected: formattedExpected });
 
     const boxColor = mode === "actual" ? "green.100" : "blue.100";
     const textColor = mode === "actual" ? "green.800" : "blue.800";
 
-    const value = mode === "actual" ? actual : expected;
+    const value = mode === "actual" ? actual : formattedExpected;
 
     return (
       <Tooltip showArrow content={tooltipText}>
@@ -154,8 +164,29 @@ const Player = ({
       width={{ base: "50px", sm: "70px", md: "80px", lg: "100px" }}
       maxW="100px"
     >
-      <Box boxSize={{ base: "30px", sm: "40px", md: "50px" }}>
+      <Box
+        boxSize={{ base: "30px", sm: "40px", md: "50px" }}
+        position="relative"
+      >
         <TeamShirt team={team} position={position} />
+        {isCaptain && (
+          <Flex
+            position="absolute"
+            top="0"
+            right="-2"
+            boxSize="5"
+            align="center"
+            justify="center"
+            borderRadius="full"
+            bg="gray.800"
+            color="white"
+            fontSize="xs"
+            fontWeight="bold"
+            aria-label={t("dreamTeam.captain")}
+          >
+            C
+          </Flex>
+        )}
       </Box>
       <Box
         py={[0, 1]}
@@ -174,11 +205,6 @@ const Player = ({
         >
           {displayName}
         </Text>
-        {isCaptain && (
-          <Text fontWeight="bold" aria-label={t("dreamTeam.captain")}>
-            C
-          </Text>
-        )}
         {price != null && <Text fontSize="xs">{(price / 10).toFixed(1)}M</Text>}
 
         {hasVisiblePoints && (
@@ -205,6 +231,7 @@ Player.propTypes = {
   ]).isRequired,
   position: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   isCaptain: PropTypes.bool,
+  fixedExpectedPoints: PropTypes.bool,
   price: PropTypes.number,
   points: PropTypes.shape({
     actual: PropTypes.number,
