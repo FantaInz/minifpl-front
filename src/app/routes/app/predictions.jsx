@@ -4,6 +4,8 @@ import { Box, Flex, Spinner, Text, HStack } from "@chakra-ui/react";
 import SearchForm from "@/features/search/search-form";
 import { usePlayers } from "@/features/search/api/search-players";
 import { useMaxWeek } from "@/features/search/api/get-max-predictions";
+import { useUser } from "@/lib/auth";
+import { useSquad } from "@/features/solver/api/get-squad";
 import { toaster } from "@/components/ui/toaster";
 import {
   PaginationItems,
@@ -18,6 +20,13 @@ import { useTranslation } from "react-i18next";
 const PredictionsPage = () => {
   const { t } = useTranslation();
   const { data: maxWeek, isLoading, error: maxWeekError } = useMaxWeek();
+  const { data: user, isLoading: isUserLoading } = useUser();
+  const squadId = user?.squad_id;
+  const {
+    data: squad,
+    isLoading: isSquadLoading,
+    error: squadError,
+  } = useSquad(squadId, { queryConfig: { enabled: !!squadId } });
   const [filters, setFilters] = React.useState(null);
   const [pageNumber, setPageNumber] = React.useState(0);
   const [pageSize, setPageSize] = React.useState(10);
@@ -76,7 +85,7 @@ const PredictionsPage = () => {
     }
   }, [maxWeekError, playersError]);
 
-  if (isLoading || isPlayersLoading) {
+  if (isLoading || isUserLoading || (squadId && isSquadLoading)) {
     return (
       <Flex
         height="100vh"
@@ -92,6 +101,12 @@ const PredictionsPage = () => {
 
   const players = data?.players || [];
   const totalPages = data?.totalPages || 0;
+  const nextGameweek =
+    Number.isInteger(squad?.lastUpdate) &&
+    squad.lastUpdate >= 0 &&
+    squad.lastUpdate + 1 <= Math.min(maxWeek, 38)
+      ? squad.lastUpdate + 1
+      : null;
   return (
     <Flex
       direction={{ base: "column", md: "row" }}
@@ -108,7 +123,26 @@ const PredictionsPage = () => {
         bg="white"
         width={{ base: "100%", md: "50%" }}
       >
-        <SearchForm maxWeek={maxWeek} onSubmit={handleSearch} />
+        {!nextGameweek && (
+          <Text role="alert" color="orange.700" mb={3}>
+            {t(
+              squadError
+                ? "searchForm.squadError"
+                : "searchForm.noUpcomingGameweek",
+            )}
+          </Text>
+        )}
+        {maxWeekError ? (
+          <Text role="alert" color="red.600">
+            {t("error.maxWeekFetch")}
+          </Text>
+        ) : (
+          <SearchForm
+            maxWeek={maxWeek}
+            nextGameweek={nextGameweek}
+            onSubmit={handleSearch}
+          />
+        )}
       </Box>
       <Box
         p={8}
@@ -118,7 +152,12 @@ const PredictionsPage = () => {
         bg="white"
         width={{ base: "100%", md: "80%" }}
       >
-        {players.length > 0 ? (
+        {isPlayersLoading ? (
+          <Flex alignItems="center" justifyContent="center" gap={3}>
+            <Spinner role="status" />
+            <Text>{t("loading.data")}</Text>
+          </Flex>
+        ) : players.length > 0 ? (
           <ResultTable
             startGameweek={gameweekRange.startGameweek}
             endGameweek={gameweekRange.endGameweek}

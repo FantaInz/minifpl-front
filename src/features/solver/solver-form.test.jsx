@@ -89,6 +89,152 @@ describe("SolverForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("sends differential settings to optimization and sensitivity and exposes help", async () => {
+    const user = userEvent.setup();
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={4}
+        onSubmit={mockOnSubmit}
+        onSensitivityCheck={mockOnSensitivityCheck}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{Enter}");
+    await user.click(
+      screen.getByRole("button", { name: /solverForm.differentialTitle/ }),
+    );
+    for (const [label, info] of [
+      [
+        "solverForm.differentialLeagueInfoLabel",
+        "solverForm.differentialLeagueInfo",
+      ],
+      [
+        "solverForm.differentialWeightInfoLabel",
+        "solverForm.differentialWeightInfo",
+      ],
+      [
+        "solverForm.differentialTopNInfoLabel",
+        "solverForm.differentialTopNInfo",
+      ],
+    ]) {
+      const button = screen.getByRole("button", { name: label });
+      expect(button).toHaveAttribute("aria-describedby");
+      expect(
+        document.getElementById(button.getAttribute("aria-describedby")),
+      ).toHaveTextContent(info);
+      await user.click(button);
+      expect(button).toHaveFocus();
+    }
+
+    fireEvent.change(screen.getByLabelText("solverForm.differentialWeight"), {
+      target: { value: "0.2" },
+    });
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+    expect(
+      await screen.findByText("solverForm.invalidLeagueId"),
+    ).toBeInTheDocument();
+    expect(mockOnSubmit).not.toHaveBeenCalled();
+
+    await user.type(
+      screen.getByLabelText("solverForm.differentialLeagueId"),
+      "123456",
+    );
+    fireEvent.change(screen.getByLabelText("solverForm.differentialTopN"), {
+      target: { value: "3" },
+    });
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.sensitivityButton" }),
+    );
+    const expected = expect.objectContaining({
+      differential_weight: 0.2,
+      mini_league_id: 123456,
+      mini_league_top_n: 3,
+    });
+    expect(mockOnSubmit).toHaveBeenCalledWith(expected);
+    expect(mockOnSensitivityCheck).toHaveBeenCalledWith(expected);
+  });
+
+  it("rejects out-of-range differential settings for sensitivity", async () => {
+    const user = userEvent.setup();
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={4}
+        onSubmit={mockOnSubmit}
+        onSensitivityCheck={mockOnSensitivityCheck}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{Enter}");
+    await user.click(
+      screen.getByRole("button", { name: /solverForm.differentialTitle/ }),
+    );
+    fireEvent.change(screen.getByLabelText("solverForm.differentialWeight"), {
+      target: { value: "0.55" },
+    });
+    fireEvent.change(screen.getByLabelText("solverForm.differentialTopN"), {
+      target: { value: "21" },
+    });
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.sensitivityButton" }),
+    );
+    expect(
+      await screen.findByText("solverForm.invalidDifferentialWeight"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("solverForm.invalidDifferentialTopN"),
+    ).toBeInTheDocument();
+    expect(mockOnSensitivityCheck).not.toHaveBeenCalled();
+  });
+
+  it("accepts zero differential weight without a mini-league ID", async () => {
+    const user = userEvent.setup();
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={4}
+        onSubmit={mockOnSubmit}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{Enter}");
+    await user.click(
+      screen.getByRole("button", { name: /solverForm.differentialTitle/ }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+    expect(mockOnSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        differential_weight: 0,
+        mini_league_top_n: 5,
+      }),
+    );
+    expect(mockOnSubmit.mock.calls[0][0]).not.toHaveProperty("mini_league_id");
+  });
+
   it("submits planned chips under their absolute gameweek", async () => {
     const user = userEvent.setup();
     const chipStatus = Object.fromEntries(

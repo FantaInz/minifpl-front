@@ -55,7 +55,7 @@ const pageSizeOptions = [
   { label: "50", value: "50" },
 ];
 
-const SearchForm = ({ maxWeek, onSubmit }) => {
+const SearchForm = ({ maxWeek, nextGameweek, onSubmit }) => {
   const { t, i18n } = useTranslation();
 
   const positions = [
@@ -78,32 +78,48 @@ const SearchForm = ({ maxWeek, onSubmit }) => {
     { label: t("searchForm.sortOrder.descending"), value: "desc" },
   ];
 
-  const { control, watch, register, handleSubmit, reset } = useForm({
-    defaultValues: JSON.parse(localStorage.getItem("searchForm")) || {
-      searchQuery: "",
-      minPrice: 0,
-      maxPrice: 16,
-      positions: [],
-      teams: [],
-      startGameweek: {
-        label: `${t("searchForm.gameweek", { count: maxWeek - 6 })}`,
-        value: (maxWeek - 6).toString(),
-      },
-      rangeGameweek: rangeOptions[3],
-      pageSize: pageSizeOptions[1],
-      sortBy: {
-        label: t("searchForm.sortOptions.expectedPoints"),
-        value: "expectedPoints",
-      },
-      sortOrder: {
-        label: t("searchForm.sortOrder.descending"),
-        value: "desc",
-      },
-      sortGameweek: {
-        label: `${t("searchForm.gameweek", { count: maxWeek - 4 })}`,
-        value: (maxWeek - 4).toString(),
-      },
-      enableSorting: false,
+  const gameweekOption = nextGameweek
+    ? {
+        label: t("searchForm.gameweek", { count: nextGameweek }),
+        value: String(nextGameweek),
+      }
+    : null;
+  const defaults = {
+    searchQuery: "",
+    minPrice: 0,
+    maxPrice: 16,
+    positions: [],
+    teams: [],
+    startGameweek: gameweekOption,
+    rangeGameweek: rangeOptions[4],
+    pageSize: pageSizeOptions[1],
+    sortBy: {
+      label: t("searchForm.sortOptions.expectedPoints"),
+      value: "expectedPoints",
+    },
+    sortOrder: {
+      label: t("searchForm.sortOrder.descending"),
+      value: "desc",
+    },
+    sortGameweek: gameweekOption,
+    enableSorting: false,
+  };
+  const savedForm = JSON.parse(localStorage.getItem("searchForm"));
+  const {
+    control,
+    watch,
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
+    defaultValues: {
+      ...defaults,
+      ...savedForm,
+      startGameweek: gameweekOption,
+      rangeGameweek: rangeOptions[4],
+      sortGameweek: gameweekOption,
+      enableSorting: savedForm?.enableSorting && !!gameweekOption,
     },
   });
 
@@ -141,32 +157,7 @@ const SearchForm = ({ maxWeek, onSubmit }) => {
 
   const handleReset = () => {
     localStorage.removeItem("searchForm");
-    reset({
-      searchQuery: "",
-      minPrice: 0,
-      maxPrice: 16,
-      positions: [],
-      teams: [],
-      startGameweek: {
-        label: `${t("searchForm.gameweek", { count: maxWeek - 6 })}`,
-        value: (maxWeek - 6).toString(),
-      },
-      rangeGameweek: rangeOptions[3],
-      pageSize: pageSizeOptions[1],
-      sortBy: {
-        label: t("searchForm.sortOptions.expectedPoints"),
-        value: "expectedPoints",
-      },
-      sortOrder: {
-        label: t("searchForm.sortOrder.descending"),
-        value: "desc",
-      },
-      sortGameweek: {
-        label: `${t("searchForm.gameweek", { count: maxWeek - 4 })}`,
-        value: (maxWeek - 4).toString(),
-      },
-      enableSorting: false,
-    });
+    reset(defaults);
   };
 
   const gameweeksAllOptions = Array.from({ length: maxWeek }, (_, i) => ({
@@ -306,10 +297,15 @@ const SearchForm = ({ maxWeek, onSubmit }) => {
         </Field>
 
         <HStack spacing={4} align="center" justify="space-between" width="auto">
-          <Field label={t("searchForm.labels.startGameweek")}>
+          <Field
+            label={t("searchForm.labels.startGameweek")}
+            invalid={!!errors.startGameweek}
+            errorText={errors.startGameweek?.message}
+          >
             <Controller
               name="startGameweek"
               control={control}
+              rules={{ required: t("searchForm.gameweekRequired") }}
               render={({ field }) => (
                 <Select
                   {...field}
@@ -396,16 +392,22 @@ const SearchForm = ({ maxWeek, onSubmit }) => {
               <Controller
                 name="sortGameweek"
                 control={control}
+                rules={{ required: t("searchForm.gameweekRequired") }}
                 render={({ field }) => (
-                  <Select
-                    {...field}
-                    options={gameweeksAllOptions}
-                    placeholder={t("searchForm.placeholders.selectGameweek")}
-                    styles={customStyles({
-                      width: "250px",
-                      fontSize: "0.875rem",
-                    })}
-                  />
+                  <>
+                    <Select
+                      {...field}
+                      options={gameweeksAllOptions}
+                      placeholder={t("searchForm.placeholders.selectGameweek")}
+                      styles={customStyles({
+                        width: "250px",
+                        fontSize: "0.875rem",
+                      })}
+                    />
+                    {errors.sortGameweek && (
+                      <span role="alert">{errors.sortGameweek.message}</span>
+                    )}
+                  </>
                 )}
               />
             </VStack>
@@ -444,6 +446,7 @@ const SearchForm = ({ maxWeek, onSubmit }) => {
 
 SearchForm.propTypes = {
   maxWeek: PropTypes.number.isRequired,
+  nextGameweek: PropTypes.number,
   onSubmit: PropTypes.func.isRequired,
 };
 

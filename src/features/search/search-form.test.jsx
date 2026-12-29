@@ -26,9 +26,16 @@ describe("SearchForm", () => {
   });
 
   it("renders the search form with default values", () => {
-    render(<SearchForm maxWeek={maxWeek} onSubmit={mockOnSubmit} />, {
-      wrapper: ThemeWrapper,
-    });
+    render(
+      <SearchForm
+        maxWeek={maxWeek}
+        nextGameweek={19}
+        onSubmit={mockOnSubmit}
+      />,
+      {
+        wrapper: ThemeWrapper,
+      },
+    );
 
     expect(
       screen.getByPlaceholderText("searchForm.placeholders.searchPlayers"),
@@ -47,9 +54,16 @@ describe("SearchForm", () => {
   });
 
   it("submits the form and saves data to localStorage", async () => {
-    render(<SearchForm maxWeek={maxWeek} onSubmit={mockOnSubmit} />, {
-      wrapper: ThemeWrapper,
-    });
+    render(
+      <SearchForm
+        maxWeek={maxWeek}
+        nextGameweek={19}
+        onSubmit={mockOnSubmit}
+      />,
+      {
+        wrapper: ThemeWrapper,
+      },
+    );
 
     const searchInput = screen.getByPlaceholderText(
       "searchForm.placeholders.searchPlayers",
@@ -74,9 +88,16 @@ describe("SearchForm", () => {
   });
 
   it("resets the form and clears localStorage", async () => {
-    render(<SearchForm maxWeek={maxWeek} onSubmit={mockOnSubmit} />, {
-      wrapper: ThemeWrapper,
-    });
+    render(
+      <SearchForm
+        maxWeek={maxWeek}
+        nextGameweek={19}
+        onSubmit={mockOnSubmit}
+      />,
+      {
+        wrapper: ThemeWrapper,
+      },
+    );
 
     const searchInput = screen.getByPlaceholderText(
       "searchForm.placeholders.searchPlayers",
@@ -95,9 +116,16 @@ describe("SearchForm", () => {
   });
 
   it("enables sorting options when checked", async () => {
-    render(<SearchForm maxWeek={maxWeek} onSubmit={mockOnSubmit} />, {
-      wrapper: ThemeWrapper,
-    });
+    render(
+      <SearchForm
+        maxWeek={maxWeek}
+        nextGameweek={19}
+        onSubmit={mockOnSubmit}
+      />,
+      {
+        wrapper: ThemeWrapper,
+      },
+    );
 
     const sortCheckbox = screen
       .getByText("searchForm.labels.enableSorting")
@@ -135,9 +163,16 @@ describe("SearchForm", () => {
 
     localStorage.setItem("searchForm", JSON.stringify(savedForm));
 
-    render(<SearchForm maxWeek={maxWeek} onSubmit={mockOnSubmit} />, {
-      wrapper: ThemeWrapper,
-    });
+    render(
+      <SearchForm
+        maxWeek={maxWeek}
+        nextGameweek={19}
+        onSubmit={mockOnSubmit}
+      />,
+      {
+        wrapper: ThemeWrapper,
+      },
+    );
 
     expect(
       screen.getByPlaceholderText("searchForm.placeholders.searchPlayers"),
@@ -147,5 +182,28 @@ describe("SearchForm", () => {
       name: /searchForm.labels.enableSorting/i,
     });
     expect(sortCheckbox).toBeChecked();
+    await userEvent.click(
+      screen.getByRole("button", { name: "searchForm.buttons.search" }),
+    );
+    expect(mockOnSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startGameweek: "19",
+        rangeGameweek: "5",
+        SortPoints: expect.objectContaining({ gameweek: "19" }),
+      }),
+    );
+  });
+
+  it("requires a manual gameweek when the next gameweek is unavailable", async () => {
+    render(<SearchForm maxWeek={38} onSubmit={mockOnSubmit} />, {
+      wrapper: ThemeWrapper,
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: "searchForm.buttons.search" }),
+    );
+    expect(
+      await screen.findByText("searchForm.gameweekRequired"),
+    ).toBeInTheDocument();
+    expect(mockOnSubmit).not.toHaveBeenCalled();
   });
 });

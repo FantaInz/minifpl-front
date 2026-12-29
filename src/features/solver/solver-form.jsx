@@ -73,6 +73,59 @@ FormSection.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
+const FieldInfo = ({ id, label, content }) => (
+  <Box
+    position="relative"
+    display="inline-flex"
+    css={{
+      "&:hover [role=tooltip], &:focus-within [role=tooltip]": {
+        display: "block",
+      },
+    }}
+  >
+    <Box
+      as="button"
+      type="button"
+      aria-label={label}
+      aria-describedby={id}
+      onClick={(event) => event.currentTarget.focus()}
+      borderWidth="1px"
+      borderRadius="full"
+      width="20px"
+      height="20px"
+      fontSize="xs"
+      fontWeight="bold"
+    >
+      ?
+    </Box>
+    <Box
+      id={id}
+      role="tooltip"
+      display="none"
+      position="absolute"
+      top="100%"
+      left="0"
+      zIndex="tooltip"
+      width="280px"
+      maxWidth="80vw"
+      p={3}
+      borderRadius="md"
+      bg="gray.800"
+      color="white"
+      boxShadow="lg"
+      fontSize="sm"
+    >
+      {content}
+    </Box>
+  </Box>
+);
+
+FieldInfo.propTypes = {
+  id: PropTypes.string.isRequired,
+  label: PropTypes.string.isRequired,
+  content: PropTypes.string.isRequired,
+};
+
 const SolverForm = ({
   freeTransfers,
   budget,
@@ -100,7 +153,11 @@ const SolverForm = ({
     isLoading: isUserLeaguesLoading,
     error: userLeaguesError,
   } = useUserLeagues(userEntryId);
-  const { data, isLoading: isPlayersLoading, error: playersError } = usePlayers({
+  const {
+    data,
+    isLoading: isPlayersLoading,
+    error: playersError,
+  } = usePlayers({
     pageSize: 1000,
     pageNumber: 0,
     SortPoints: null,
@@ -155,6 +212,9 @@ const SolverForm = ({
       strategy_mode: "balanced",
       strategy_weight: 0.3,
       use_xmins_overrides: true,
+      mini_league_id: "",
+      differential_weight: 0,
+      mini_league_top_n: 5,
     },
   });
   const chipRecommendation = useRecommendChips();
@@ -202,6 +262,8 @@ const SolverForm = ({
       strategy_weight: Number.isFinite(data.strategy_weight)
         ? data.strategy_weight
         : 0.3,
+      differential_weight: data.differential_weight,
+      mini_league_top_n: data.mini_league_top_n,
       use_xmins_overrides: data.use_xmins_overrides !== false,
       planned_chips: Object.fromEntries(
         Object.entries(plannedChips).filter(
@@ -215,6 +277,9 @@ const SolverForm = ({
 
     if (Number.isInteger(leagueId) && leagueId > 0) {
       mappedData.league_id = leagueId;
+    }
+    if (data.mini_league_id !== "") {
+      mappedData.mini_league_id = Number(data.mini_league_id);
     }
 
     return mappedData;
@@ -450,6 +515,103 @@ const SolverForm = ({
                   />
                 </Field>
               )}
+            </Stack>
+          </FormSection>
+
+          <FormSection
+            title={t("solverForm.differentialTitle")}
+            summary={t("solverForm.differentialSummary", {
+              weight: Number(watch("differential_weight") || 0).toFixed(2),
+            })}
+          >
+            <Stack gap={3}>
+              <Field
+                invalid={!!errors.mini_league_id}
+                errorText={errors.mini_league_id?.message}
+              >
+                <Flex align="center" gap={2}>
+                  <label htmlFor="solver-mini-league-id">
+                    {t("solverForm.differentialLeagueId")}
+                  </label>
+                  <FieldInfo
+                    id="differential-league-info"
+                    label={t("solverForm.differentialLeagueInfoLabel")}
+                    content={t("solverForm.differentialLeagueInfo")}
+                  />
+                </Flex>
+                <Input
+                  id="solver-mini-league-id"
+                  type="number"
+                  min="1"
+                  step="1"
+                  {...register("mini_league_id", {
+                    validate: (value) =>
+                      (!value &&
+                        Number(getValues("differential_weight")) === 0) ||
+                      (Number.isInteger(Number(value)) && Number(value) > 0) ||
+                      t("solverForm.invalidLeagueId"),
+                  })}
+                />
+              </Field>
+              <Field
+                invalid={!!errors.differential_weight}
+                errorText={errors.differential_weight?.message}
+              >
+                <Flex align="center" gap={2}>
+                  <label htmlFor="solver-differential-weight">
+                    {t("solverForm.differentialWeight")}
+                  </label>
+                  <FieldInfo
+                    id="differential-weight-info"
+                    label={t("solverForm.differentialWeightInfoLabel")}
+                    content={t("solverForm.differentialWeightInfo")}
+                  />
+                </Flex>
+                <Input
+                  id="solver-differential-weight"
+                  type="number"
+                  min="0"
+                  max="0.5"
+                  step="0.05"
+                  {...register("differential_weight", {
+                    valueAsNumber: true,
+                    validate: (value) =>
+                      (Number.isFinite(value) &&
+                        value >= 0 &&
+                        value <= 0.5 &&
+                        Math.abs(value * 20 - Math.round(value * 20)) < 1e-8) ||
+                      t("solverForm.invalidDifferentialWeight"),
+                  })}
+                />
+              </Field>
+              <Field
+                invalid={!!errors.mini_league_top_n}
+                errorText={errors.mini_league_top_n?.message}
+              >
+                <Flex align="center" gap={2}>
+                  <label htmlFor="solver-mini-league-top-n">
+                    {t("solverForm.differentialTopN")}
+                  </label>
+                  <FieldInfo
+                    id="differential-top-n-info"
+                    label={t("solverForm.differentialTopNInfoLabel")}
+                    content={t("solverForm.differentialTopNInfo")}
+                  />
+                </Flex>
+                <Input
+                  id="solver-mini-league-top-n"
+                  type="number"
+                  min="1"
+                  max="20"
+                  step="1"
+                  {...register("mini_league_top_n", {
+                    valueAsNumber: true,
+                    validate: (value) =>
+                      (Number.isInteger(value) && value >= 1 && value <= 20) ||
+                      t("solverForm.invalidDifferentialTopN"),
+                  })}
+                />
+              </Field>
             </Stack>
           </FormSection>
 

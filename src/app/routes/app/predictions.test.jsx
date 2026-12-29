@@ -5,9 +5,13 @@ import PredictionsPage from "./predictions";
 import ThemeWrapper from "@/testing/theme-wrapper";
 import * as usePlayersHook from "@/features/search/api/search-players";
 import * as useMaxWeekHook from "@/features/search/api/get-max-predictions";
+import { useUser } from "@/lib/auth";
+import { useSquad } from "@/features/solver/api/get-squad";
 
 vi.mock("@/features/search/api/search-players");
 vi.mock("@/features/search/api/get-max-predictions");
+vi.mock("@/lib/auth", () => ({ useUser: vi.fn() }));
+vi.mock("@/features/solver/api/get-squad", () => ({ useSquad: vi.fn() }));
 vi.mock("@/features/search/result-table", () => ({
   __esModule: true,
   default: vi.fn(({ startGameweek, endGameweek, players }) => (
@@ -28,8 +32,17 @@ vi.mock("@/features/search/result-table", () => ({
 
 vi.mock("@/features/search/search-form", () => ({
   __esModule: true,
-  default: vi.fn(() => (
-    <div data-testid="mock-search-form">Mock Search Form</div>
+  default: vi.fn(({ nextGameweek, onSubmit }) => (
+    <div data-testid="mock-search-form">
+      <span data-testid="next-gameweek">{nextGameweek}</span>
+      <button
+        onClick={() =>
+          onSubmit({ startGameweek: String(nextGameweek), rangeGameweek: "5" })
+        }
+      >
+        Search
+      </button>
+    </div>
   )),
 }));
 
@@ -39,6 +52,59 @@ describe("PredictionsPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    useUser.mockReturnValue({ data: { squad_id: 123 }, isLoading: false });
+    useSquad.mockReturnValue({ data: { lastUpdate: 18 }, isLoading: false });
+  });
+
+  it("starts at the solver's next gameweek and displays five forecast weeks", async () => {
+    mockUseMaxWeek.mockReturnValue({ data: 25, isLoading: false });
+    mockUsePlayers.mockReturnValue({
+      data: {
+        players: [
+          {
+            id: 1,
+            name: "Player",
+            team: { name: "Team" },
+            position: "Forward",
+            price: 50,
+          },
+        ],
+        totalPages: 1,
+      },
+      isLoading: false,
+    });
+    render(<PredictionsPage />, { wrapper: ThemeWrapper });
+    expect(screen.getByTestId("next-gameweek")).toHaveTextContent("19");
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(screen.getByTestId("start-gameweek")).toHaveTextContent("19");
+    expect(screen.getByTestId("end-gameweek")).toHaveTextContent("23");
+  });
+
+  it("limits the range to available predictions and reports an unavailable squad", () => {
+    mockUseMaxWeek.mockReturnValue({ data: 20, isLoading: false });
+    mockUsePlayers.mockReturnValue({
+      data: {
+        players: [
+          {
+            id: 1,
+            name: "Player",
+            team: { name: "Team" },
+            position: "Forward",
+            price: 50,
+          },
+        ],
+        totalPages: 1,
+      },
+      isLoading: false,
+    });
+    const { rerender } = render(<PredictionsPage />, { wrapper: ThemeWrapper });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(screen.getByTestId("end-gameweek")).toHaveTextContent("20");
+    useSquad.mockReturnValue({ error: new Error("offline"), isLoading: false });
+    rerender(<PredictionsPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "searchForm.squadError",
+    );
   });
 
   it("renders the search form and passes correct props to ResultTable", async () => {
