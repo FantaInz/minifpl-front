@@ -209,17 +209,13 @@ const SolverForm = ({
     defaultValues: {
       planName: "",
       league_id: getStoredLeagueId(),
-      strategy_mode: "balanced",
-      strategy_weight: 0.3,
       use_xmins_overrides: true,
-      mini_league_id: "",
       differential_weight: 0,
       mini_league_top_n: 5,
     },
   });
   const chipRecommendation = useRecommendChips();
   const selectedWeeks = Number(watch("gameweeks")?.value || 0);
-  const strategyMode = watch("strategy_mode") || "balanced";
   const transferCaps = watch("max_transfers_per_gw") || {};
   const playersToKeep = watch("playersToKeep") || [];
   const playersToAvoid = watch("playersToAvoid") || [];
@@ -258,10 +254,6 @@ const SolverForm = ({
           )
           .map((gameweek) => [gameweek, data.max_transfers_per_gw[gameweek]]),
       ),
-      strategy_mode: data.strategy_mode || "balanced",
-      strategy_weight: Number.isFinite(data.strategy_weight)
-        ? data.strategy_weight
-        : 0.3,
       differential_weight: data.differential_weight,
       mini_league_top_n: data.mini_league_top_n,
       use_xmins_overrides: data.use_xmins_overrides !== false,
@@ -276,10 +268,7 @@ const SolverForm = ({
     };
 
     if (Number.isInteger(leagueId) && leagueId > 0) {
-      mappedData.league_id = leagueId;
-    }
-    if (data.mini_league_id !== "") {
-      mappedData.mini_league_id = Number(data.mini_league_id);
+      mappedData.mini_league_id = leagueId;
     }
 
     return mappedData;
@@ -335,10 +324,6 @@ const SolverForm = ({
   };
 
   const recommendationByChip = chipRecommendation.data?.best_by_chip || {};
-  const strategyName = t(
-    `solverForm.strategy${strategyMode[0].toUpperCase()}${strategyMode.slice(1)}`,
-  );
-
   return (
     <Box
       p={8}
@@ -453,8 +438,8 @@ const SolverForm = ({
 
           <FormSection
             title={t("solverForm.miniLeagueStrategyTitle")}
-            summary={t("solverForm.strategySummary", {
-              strategy: strategyName,
+            summary={t("solverForm.differentialSummary", {
+              weight: Number(watch("differential_weight") || 0).toFixed(2),
             })}
           >
             <Stack gap={3}>
@@ -463,7 +448,8 @@ const SolverForm = ({
                 control={control}
                 rules={{
                   validate: (value) =>
-                    !value ||
+                    (!value &&
+                      Number(getValues("differential_weight")) === 0) ||
                     (Number.isInteger(Number(value)) && Number(value) > 0) ||
                     t("solverForm.invalidLeagueId"),
                 }}
@@ -486,73 +472,6 @@ const SolverForm = ({
                   />
                 )}
               />
-              <Field label={t("solverForm.strategyMode")}>
-                <NativeSelect.Root size="sm" width="full">
-                  <NativeSelect.Field {...register("strategy_mode")}>
-                    <option value="balanced">
-                      {t("solverForm.strategyBalanced")}
-                    </option>
-                    <option value="defensive">
-                      {t("solverForm.strategyDefensive")}
-                    </option>
-                    <option value="offensive">
-                      {t("solverForm.strategyOffensive")}
-                    </option>
-                  </NativeSelect.Field>
-                  <NativeSelect.Indicator />
-                </NativeSelect.Root>
-              </Field>
-              {strategyMode !== "balanced" && (
-                <Field label={t("solverForm.strategyWeight")}>
-                  <Input
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    {...register("strategy_weight", {
-                      valueAsNumber: true,
-                      min: 0,
-                    })}
-                  />
-                </Field>
-              )}
-            </Stack>
-          </FormSection>
-
-          <FormSection
-            title={t("solverForm.differentialTitle")}
-            summary={t("solverForm.differentialSummary", {
-              weight: Number(watch("differential_weight") || 0).toFixed(2),
-            })}
-          >
-            <Stack gap={3}>
-              <Field
-                invalid={!!errors.mini_league_id}
-                errorText={errors.mini_league_id?.message}
-              >
-                <Flex align="center" gap={2}>
-                  <label htmlFor="solver-mini-league-id">
-                    {t("solverForm.differentialLeagueId")}
-                  </label>
-                  <FieldInfo
-                    id="differential-league-info"
-                    label={t("solverForm.differentialLeagueInfoLabel")}
-                    content={t("solverForm.differentialLeagueInfo")}
-                  />
-                </Flex>
-                <Input
-                  id="solver-mini-league-id"
-                  type="number"
-                  min="1"
-                  step="1"
-                  {...register("mini_league_id", {
-                    validate: (value) =>
-                      (!value &&
-                        Number(getValues("differential_weight")) === 0) ||
-                      (Number.isInteger(Number(value)) && Number(value) > 0) ||
-                      t("solverForm.invalidLeagueId"),
-                  })}
-                />
-              </Field>
               <Field
                 invalid={!!errors.differential_weight}
                 errorText={errors.differential_weight?.message}

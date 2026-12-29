@@ -108,13 +108,11 @@ describe("SolverForm", () => {
     await user.click(screen.getByLabelText("solverForm.gameweeks"));
     await user.keyboard("{Enter}");
     await user.click(
-      screen.getByRole("button", { name: /solverForm.differentialTitle/ }),
+      screen.getByRole("button", {
+        name: /solverForm.miniLeagueStrategyTitle/,
+      }),
     );
     for (const [label, info] of [
-      [
-        "solverForm.differentialLeagueInfoLabel",
-        "solverForm.differentialLeagueInfo",
-      ],
       [
         "solverForm.differentialWeightInfoLabel",
         "solverForm.differentialWeightInfo",
@@ -144,13 +142,24 @@ describe("SolverForm", () => {
     ).toBeInTheDocument();
     expect(mockOnSubmit).not.toHaveBeenCalled();
 
-    await user.type(
-      screen.getByLabelText("solverForm.differentialLeagueId"),
-      "123456",
+    await user.selectOptions(
+      screen.getByLabelText("solverForm.leagueId"),
+      "456",
     );
     fireEvent.change(screen.getByLabelText("solverForm.differentialTopN"), {
       target: { value: "3" },
     });
+    expect(
+      screen.queryByLabelText("solverForm.strategyMode"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("solverForm.differentialLeagueId"),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.miniLeagueStrategyTitle/,
+      }),
+    );
     await user.click(
       screen.getByRole("button", { name: "solverForm.submitButton" }),
     );
@@ -159,11 +168,19 @@ describe("SolverForm", () => {
     );
     const expected = expect.objectContaining({
       differential_weight: 0.2,
-      mini_league_id: 123456,
+      mini_league_id: 456,
       mini_league_top_n: 3,
     });
     expect(mockOnSubmit).toHaveBeenCalledWith(expected);
     expect(mockOnSensitivityCheck).toHaveBeenCalledWith(expected);
+    for (const payload of [
+      mockOnSubmit.mock.calls[0][0],
+      mockOnSensitivityCheck.mock.calls[0][0],
+    ]) {
+      expect(payload).not.toHaveProperty("league_id");
+      expect(payload).not.toHaveProperty("strategy_mode");
+      expect(payload).not.toHaveProperty("strategy_weight");
+    }
   });
 
   it("rejects out-of-range differential settings for sensitivity", async () => {
@@ -184,7 +201,9 @@ describe("SolverForm", () => {
     await user.click(screen.getByLabelText("solverForm.gameweeks"));
     await user.keyboard("{Enter}");
     await user.click(
-      screen.getByRole("button", { name: /solverForm.differentialTitle/ }),
+      screen.getByRole("button", {
+        name: /solverForm.miniLeagueStrategyTitle/,
+      }),
     );
     fireEvent.change(screen.getByLabelText("solverForm.differentialWeight"), {
       target: { value: "0.55" },
@@ -221,7 +240,9 @@ describe("SolverForm", () => {
     await user.click(screen.getByLabelText("solverForm.gameweeks"));
     await user.keyboard("{Enter}");
     await user.click(
-      screen.getByRole("button", { name: /solverForm.differentialTitle/ }),
+      screen.getByRole("button", {
+        name: /solverForm.miniLeagueStrategyTitle/,
+      }),
     );
     await user.click(
       screen.getByRole("button", { name: "solverForm.submitButton" }),
@@ -233,6 +254,43 @@ describe("SolverForm", () => {
       }),
     );
     expect(mockOnSubmit.mock.calls[0][0]).not.toHaveProperty("mini_league_id");
+  });
+
+  it("uses the previously selected league for the differential strategy", async () => {
+    localStorage.setItem("miniLeagueId", "456");
+    const user = userEvent.setup();
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={4}
+        onSubmit={mockOnSubmit}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{Enter}");
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.miniLeagueStrategyTitle/,
+      }),
+    );
+    expect(screen.getByLabelText("solverForm.leagueId")).toHaveValue("456");
+    fireEvent.change(screen.getByLabelText("solverForm.differentialWeight"), {
+      target: { value: "0.2" },
+    });
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+    expect(mockOnSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mini_league_id: 456,
+        differential_weight: 0.2,
+      }),
+    );
   });
 
   it("submits planned chips under their absolute gameweek", async () => {
@@ -279,8 +337,6 @@ describe("SolverForm", () => {
         weeks: 2,
         planned_chips: { 5: "wildcard" },
         max_transfers_per_gw: {},
-        strategy_mode: "balanced",
-        strategy_weight: 0.3,
         use_xmins_overrides: true,
       }),
     );
@@ -441,7 +497,7 @@ describe("SolverForm", () => {
     expect(mockOnSensitivityCheck).not.toHaveBeenCalled();
   });
 
-  it("submits zero transfer caps and Mini-League strategy settings", async () => {
+  it("submits zero transfer caps and a manually entered league ID", async () => {
     const user = userEvent.setup();
     render(
       <SolverForm
@@ -466,29 +522,28 @@ describe("SolverForm", () => {
         name: /solverForm.miniLeagueStrategyTitle/,
       }),
     );
-    await user.selectOptions(
-      screen.getByLabelText("solverForm.leagueId"),
-      "456",
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.manualLeagueId" }),
     );
+    await user.type(screen.getByLabelText("solverForm.leagueId"), "123456");
+    fireEvent.change(screen.getByLabelText("solverForm.differentialWeight"), {
+      target: { value: "0.2" },
+    });
     await user.click(screen.getByLabelText("solverForm.gameweeks"));
     await user.keyboard("{ArrowDown}{Enter}");
     fireEvent.change(await screen.findByTestId("max-transfers-1"), {
       target: { value: "0" },
     });
-    fireEvent.change(screen.getByLabelText("solverForm.strategyMode"), {
-      target: { value: "defensive" },
-    });
     await user.click(
       screen.getByRole("button", { name: "solverForm.submitButton" }),
     );
 
-    expect(localStorage.getItem("miniLeagueId")).toBe("456");
+    expect(localStorage.getItem("miniLeagueId")).toBe("123456");
     expect(mockOnSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        league_id: 456,
+        mini_league_id: 123456,
+        differential_weight: 0.2,
         max_transfers_per_gw: { 1: 0 },
-        strategy_mode: "defensive",
-        strategy_weight: 0.3,
       }),
     );
   });
