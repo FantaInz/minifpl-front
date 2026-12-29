@@ -45,10 +45,11 @@
     "title": "Dream Team (Free Hit 100M)",
     "gameweek": "Gameweek",
     "chooseGameweek": "Choose a gameweek",
-    "noUpcoming": "The next gameweek is unavailable. Choose a gameweek manually.",
+    "noUpcoming": "No upcoming gameweeks are available.",
     "budget": "Squad cost",
     "points": "Expected XI points (including captain)",
     "captain": "Captain",
+    "viceCaptain": "Vice-Captain",
     "bench": "Bench",
     "empty": "No squad available for this gameweek.",
     "error": "Could not load the Dream Team.",
@@ -73,6 +74,8 @@
     }
   },
   "player": {
+    "captain": "Captain",
+    "viceCaptain": "Vice-Captain",
     "receivedPoints": "Received points: {{actual}}",
     "expectedPoints": "Expected points: {{expected}}"
   },
@@ -240,6 +243,7 @@
     "title": "Plan Details",
     "gameweek": "Gameweek {{gameweek}} ({{points}} pts)",
     "captain": "Captain",
+    "viceCaptain": "Vice-Captain",
     "noCaptain": "No captain",
     "transferOut": "Transfers Out",
     "transferIn": "Transfers In",

@@ -96,8 +96,23 @@ const PlanDetailsAccordion = ({ planDetails }) => {
                       pb="2"
                       grow
                       label={t("planDetails.captain")}
-                      value={squad?.captain?.name || "??"}
+                      value={
+                        squad?.captain?.webName || squad?.captain?.name || "??"
+                      }
                     />
+                    {squad?.vice_captain && (
+                      <DataListItem
+                        pt="4"
+                        pb="2"
+                        grow
+                        label={t("planDetails.viceCaptain")}
+                        value={
+                          squad.vice_captain.webName ||
+                          squad.vice_captain.name ||
+                          "??"
+                        }
+                      />
+                    )}
                     <DataListItem
                       pt="4"
                       pb="2"

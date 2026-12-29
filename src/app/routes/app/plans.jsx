@@ -147,6 +147,8 @@ const PlansPage = () => {
   }
 
   const processedPlayers = useProcessedPlayers(planDetails, selectedGameweek);
+  const selectedSquad =
+    planDetails?.squads?.[selectedGameweek - planDetails.start_gameweek];
 
   return (
     <Flex
@@ -170,6 +172,8 @@ const PlansPage = () => {
               players={processedPlayers}
               gameweek={parseInt(selectedGameweek, 10)}
               displayMode="both"
+              captainId={selectedSquad?.captain?.id}
+              viceCaptainId={selectedSquad?.vice_captain?.id}
             />
           </Box>
         )}

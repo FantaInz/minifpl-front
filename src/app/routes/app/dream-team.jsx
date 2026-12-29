@@ -39,7 +39,10 @@ const DreamTeamPage = () => {
     squad.lastUpdate + 1 <= max
       ? squad.lastUpdate + 1
       : null;
-  const week = selectedWeek ?? nextWeek;
+  const availableWeeks = nextWeek
+    ? Array.from({ length: max - nextWeek + 1 }, (_, index) => nextWeek + index)
+    : [];
+  const week = availableWeeks.includes(selectedWeek) ? selectedWeek : nextWeek;
   const { data, isFetching, isSuccess, error } = useDreamTeam(week);
   const loadingRange =
     isMaxLoading || isUserLoading || (squadId && isSquadLoading);
@@ -70,7 +73,7 @@ const DreamTeamPage = () => {
           gap={4}
         >
           <Heading size="2xl">{t("dreamTeam.title")}</Heading>
-          {!loadingRange && !maxError && max >= 1 && (
+          {!loadingRange && !maxError && availableWeeks.length > 0 && (
             <Box minW={{ sm: "160px" }}>
               <Text as="label" htmlFor="dream-team-week" fontWeight="medium">
                 {t("dreamTeam.gameweek")}
@@ -86,13 +89,11 @@ const DreamTeamPage = () => {
                   <option value="" disabled>
                     {t("dreamTeam.chooseGameweek")}
                   </option>
-                  {Array.from({ length: max }, (_, index) => index + 1).map(
-                    (value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ),
-                  )}
+                  {availableWeeks.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
                 </NativeSelect.Field>
                 <NativeSelect.Indicator />
               </NativeSelect.Root>
@@ -108,8 +109,8 @@ const DreamTeamPage = () => {
           <Text role="alert" color="red.600">
             {t("error.maxWeekFetch")}
           </Text>
-        ) : max < 1 ? (
-          <Text>{t("dreamTeam.empty")}</Text>
+        ) : availableWeeks.length === 0 ? (
+          <Text>{t("dreamTeam.noUpcoming")}</Text>
         ) : (
           <>
             {(squadError || userError) && (
@@ -117,7 +118,6 @@ const DreamTeamPage = () => {
                 {t("searchForm.squadError")}
               </Text>
             )}
-            {!nextWeek && <Text>{t("dreamTeam.noUpcoming")}</Text>}
             {week && isFetching ? (
               <Flex gap={3} align="center">
                 <Spinner role="status" />
@@ -131,7 +131,10 @@ const DreamTeamPage = () => {
               <Text>{t("dreamTeam.empty")}</Text>
             ) : data?.team?.length ? (
               <>
-                <SimpleGrid columns={3} gap={{ base: 2, sm: 3 }}>
+                <SimpleGrid
+                  columns={{ base: 2, sm: 4 }}
+                  gap={{ base: 2, sm: 3 }}
+                >
                   <Box
                     p={{ base: 2, sm: 4 }}
                     bg="gray.50"
@@ -171,12 +174,28 @@ const DreamTeamPage = () => {
                       {data.captain?.webName || data.captain?.name || "-"}
                     </Text>
                   </Box>
+                  <Box
+                    p={{ base: 2, sm: 4 }}
+                    bg="gray.50"
+                    borderWidth="1px"
+                    borderRadius="lg"
+                  >
+                    <Text fontSize="sm" color="gray.600">
+                      {t("dreamTeam.viceCaptain")}
+                    </Text>
+                    <Text fontWeight="bold">
+                      {data.vice_captain?.webName ||
+                        data.vice_captain?.name ||
+                        "-"}
+                    </Text>
+                  </Box>
                 </SimpleGrid>
                 <Pitch
                   players={players}
                   gameweek={week}
                   displayMode="expected"
                   captainId={data.captain?.id}
+                  viceCaptainId={data.vice_captain?.id}
                   showBenchPrices
                   fixedExpectedPoints
                   benchHeading={t("dreamTeam.bench")}

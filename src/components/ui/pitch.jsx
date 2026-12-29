@@ -73,6 +73,7 @@ const Pitch = ({
   gameweek,
   displayMode,
   captainId,
+  viceCaptainId,
   showBenchPrices,
   benchHeading,
   fixedExpectedPoints,
@@ -95,6 +96,7 @@ const Pitch = ({
             position={getPlayerRole(player)}
             points={displayPoints}
             isCaptain={player.id === captainId}
+            isViceCaptain={player.id === viceCaptainId}
             fixedExpectedPoints={fixedExpectedPoints}
           />
         );
@@ -151,6 +153,8 @@ const Pitch = ({
                   team={player.team}
                   position={getPlayerRole(player)}
                   points={displayPoints}
+                  isCaptain={player.id === captainId}
+                  isViceCaptain={player.id === viceCaptainId}
                   price={showBenchPrices ? player.price : undefined}
                   fixedExpectedPoints={fixedExpectedPoints}
                 />
@@ -188,6 +192,7 @@ Pitch.propTypes = {
   gameweek: PropTypes.number.isRequired,
   displayMode: PropTypes.oneOf(["actual", "expected", "both"]).isRequired,
   captainId: PropTypes.number,
+  viceCaptainId: PropTypes.number,
   showBenchPrices: PropTypes.bool,
   benchHeading: PropTypes.string,
   fixedExpectedPoints: PropTypes.bool,

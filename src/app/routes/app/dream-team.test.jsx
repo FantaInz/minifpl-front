@@ -47,6 +47,7 @@ const result = {
   team,
   subs,
   captain: team[4],
+  vice_captain: team[3],
   estimated_points: "51.00",
 };
 
@@ -81,8 +82,15 @@ describe("DreamTeamPage", () => {
     expect(screen.getByText("51.00")).toBeInTheDocument();
     expect(screen.getByText("dreamTeam.points")).toBeInTheDocument();
     expect(screen.getAllByText("dreamTeam.captain")).toHaveLength(1);
-    expect(screen.getByLabelText("dreamTeam.captain")).toHaveTextContent("C");
+    expect(screen.getByLabelText("player.captain")).toHaveTextContent("C");
+    expect(screen.getByLabelText("player.viceCaptain")).toHaveTextContent("V");
+    expect(screen.getByText("dreamTeam.viceCaptain")).toBeInTheDocument();
     expect(screen.getAllByText("4.25")).toHaveLength(15);
+    expect(
+      Array.from(screen.getByLabelText("dreamTeam.gameweek").options)
+        .slice(1)
+        .map((option) => option.value),
+    ).toEqual(["19", "20"]);
     const bench = screen.getByText("dreamTeam.bench").parentElement;
     expect(within(bench).getByText("4.5M")).toBeInTheDocument();
     expect(within(bench).getByText("5.5M")).toBeInTheDocument();
@@ -135,17 +143,14 @@ describe("DreamTeamPage", () => {
     );
   });
 
-  it("supports manual selection when the next gameweek is unavailable and shows an empty result", async () => {
+  it("does not allow selection or fetch when there are no upcoming gameweeks", () => {
     useUser.mockReturnValue({ data: {} });
     useSquad.mockReturnValue({});
-    api.get.mockResolvedValue(null);
     renderPage();
     expect(screen.getByText("dreamTeam.noUpcoming")).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("dreamTeam.gameweek"), {
-      target: { value: "2" },
-    });
-    expect(await screen.findByText("dreamTeam.empty")).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith("/api/squad/dream_team/2");
+    expect(
+      screen.queryByLabelText("dreamTeam.gameweek"),
+    ).not.toBeInTheDocument();
   });
 });

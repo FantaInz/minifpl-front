@@ -69,4 +69,26 @@ describe("splitPlayersByPickOrder", () => {
 
     expect(benchPlayers.map(({ id }) => id)).toEqual([14, 12, 13, 15]);
   });
+
+  it("marks both captain and vice-captain in the rendered squad", () => {
+    const players = Array.from({ length: 5 }, (_, index) => ({
+      ...player(index + 1, null),
+      team: { id: 1, name: "Arsenal" },
+      points: [0],
+      expectedPoints: [1],
+    }));
+    render(
+      <Pitch
+        players={players}
+        gameweek={1}
+        displayMode="expected"
+        captainId={1}
+        viceCaptainId={2}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    expect(screen.getByLabelText("player.captain")).toHaveTextContent("C");
+    expect(screen.getByLabelText("player.viceCaptain")).toHaveTextContent("V");
+  });
 });

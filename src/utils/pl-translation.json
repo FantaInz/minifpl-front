@@ -45,10 +45,11 @@
     "title": "Skład kolejki (Free Hit 100M)",
     "gameweek": "Kolejka",
     "chooseGameweek": "Wybierz kolejkę",
-    "noUpcoming": "Najbliższa kolejka jest niedostępna. Wybierz kolejkę ręcznie.",
+    "noUpcoming": "Brak dostępnych nadchodzących kolejek.",
     "budget": "Koszt składu",
     "points": "Przewidywane punkty XI (z kapitanem)",
     "captain": "Kapitan",
+    "viceCaptain": "Wicekapitan",
     "bench": "Ławka rezerwowych",
     "empty": "Brak składu dla tej kolejki.",
     "error": "Nie udało się pobrać składu kolejki.",
@@ -73,6 +74,8 @@
     }
   },
   "player": {
+    "captain": "Kapitan",
+    "viceCaptain": "Wicekapitan",
     "receivedPoints": "Otrzymane punkty: {{actual}}",
     "expectedPoints": "Przewidywane punkty: {{expected}}"
   },
@@ -240,6 +243,7 @@
     "title": "Szczegóły Planu",
     "gameweek": "Kolejka {{gameweek}} ({{points}} pkt)",
     "captain": "Kapitan",
+    "viceCaptain": "Wicekapitan",
     "noCaptain": "Brak kapitana",
     "transferOut": "Sprzedaż",
     "transferIn": "Kupno",

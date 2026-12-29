@@ -45,7 +45,7 @@ describe("Player", () => {
     expect(screen.queryByText("Barbosa")).not.toBeInTheDocument();
   });
 
-  it("places the captain badge outside the card and formats expected points when requested", () => {
+  it("renders a compact captain badge outside the card and formats expected points", () => {
     render(
       <Player
         name="David Raya"
@@ -59,9 +59,21 @@ describe("Player", () => {
 
     expect(screen.getByText("3.60")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByLabelText("dreamTeam.captain")).toHaveTextContent("C");
+    expect(screen.getByLabelText("player.captain")).toHaveTextContent("C");
+    expect(screen.getByTitle("player.captain")).toBeInTheDocument();
     expect(screen.getByText("Raya").parentElement).not.toContainElement(
-      screen.getByLabelText("dreamTeam.captain"),
+      screen.getByLabelText("player.captain"),
     );
+  });
+
+  it("renders a vice-captain badge with a translated title", () => {
+    render(
+      <Player name="Bukayo Saka" team={{ name: "Arsenal" }} isViceCaptain />,
+      { wrapper: ThemeWrapper },
+    );
+
+    expect(screen.getByLabelText("player.viceCaptain")).toHaveTextContent("V");
+    expect(screen.getByTitle("player.viceCaptain")).toBeInTheDocument();
+    expect(screen.queryByLabelText("player.captain")).not.toBeInTheDocument();
   });
 });

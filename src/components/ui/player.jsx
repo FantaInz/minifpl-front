@@ -14,6 +14,7 @@ const Player = ({
   position,
   points,
   isCaptain,
+  isViceCaptain,
   price,
   fixedExpectedPoints,
 }) => {
@@ -169,23 +170,33 @@ const Player = ({
         position="relative"
       >
         <TeamShirt team={team} position={position} />
-        {isCaptain && (
-          <Flex
-            position="absolute"
-            top="0"
-            right="-2"
-            boxSize="5"
-            align="center"
-            justify="center"
-            borderRadius="full"
-            bg="gray.800"
-            color="white"
-            fontSize="xs"
-            fontWeight="bold"
-            aria-label={t("dreamTeam.captain")}
+        {(isCaptain || isViceCaptain) && (
+          <Tooltip
+            showArrow
+            content={t(isCaptain ? "player.captain" : "player.viceCaptain")}
           >
-            C
-          </Flex>
+            <Flex
+              position="absolute"
+              top="-1"
+              right="-1"
+              boxSize="20px"
+              align="center"
+              justify="center"
+              borderRadius="full"
+              border="1.5px solid white"
+              boxShadow="sm"
+              bg={isCaptain ? "gray.900" : "gray.600"}
+              color="white"
+              fontSize="10px"
+              fontWeight="bold"
+              aria-label={t(
+                isCaptain ? "player.captain" : "player.viceCaptain",
+              )}
+              title={t(isCaptain ? "player.captain" : "player.viceCaptain")}
+            >
+              {isCaptain ? "C" : "V"}
+            </Flex>
+          </Tooltip>
         )}
       </Box>
       <Box
@@ -231,6 +242,7 @@ Player.propTypes = {
   ]).isRequired,
   position: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   isCaptain: PropTypes.bool,
+  isViceCaptain: PropTypes.bool,
   fixedExpectedPoints: PropTypes.bool,
   price: PropTypes.number,
   points: PropTypes.shape({

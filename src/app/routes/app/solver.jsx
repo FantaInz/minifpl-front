@@ -192,6 +192,8 @@ const SolverPage = () => {
               players={processedPlayers}
               gameweek={squadData?.lastUpdate}
               displayMode="actual"
+              captainId={squadData?.captainId}
+              viceCaptainId={squadData?.viceCaptainId}
             />
           </Box>
           <Box flex="1" p={4} order={[1, 2]} mt={[0, 14]}>

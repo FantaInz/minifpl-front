@@ -24,6 +24,31 @@ describe("PlanDetailsAccordion", () => {
     );
   });
 
+  it("shows the vice-captain when the backend includes one", () => {
+    render(
+      <PlanDetailsAccordion
+        planDetails={{
+          start_gameweek: 20,
+          end_gameweek: 20,
+          squads: [
+            {
+              captain: { name: "Captain" },
+              vice_captain: { name: "Vice-Captain" },
+            },
+          ],
+          transfers: [{}],
+        }}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /planDetails.gameweek/ }),
+    );
+    expect(screen.getByText("planDetails.viceCaptain")).toBeInTheDocument();
+    expect(screen.getByText("Vice-Captain")).toBeInTheDocument();
+  });
+
   it("hides players transferred both ways only within the same gameweek", () => {
     render(
       <PlanDetailsAccordion

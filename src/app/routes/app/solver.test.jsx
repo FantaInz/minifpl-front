@@ -34,6 +34,8 @@ vi.mock("@/lib/auth", async (importOriginal) => {
 
 const mockSquadData = {
   lastUpdate: 1,
+  captainId: 1,
+  viceCaptainId: 2,
   players: [
     {
       id: 1,
@@ -85,8 +87,12 @@ vi.mock("@/features/solver/api/sensitivity-analysis", () => ({
 
 vi.mock("@/components/ui/pitch", () => ({
   __esModule: true,
-  default: ({ players, gameweek }) => (
-    <div data-testid="mock-pitch">
+  default: ({ players, gameweek, captainId, viceCaptainId }) => (
+    <div
+      data-testid="mock-pitch"
+      data-captain-id={captainId}
+      data-vice-captain-id={viceCaptainId}
+    >
       <p>Gameweek: {gameweek}</p>
       {players.map((player) => (
         <p key={player.id}>{player.name}</p>
@@ -206,6 +212,14 @@ describe("SolverPage", () => {
     expect(screen.getByText("Gameweek: 1")).toBeInTheDocument();
     expect(screen.getByText("Player 1")).toBeInTheDocument();
     expect(screen.getByText("Player 2")).toBeInTheDocument();
+    expect(screen.getByTestId("mock-pitch")).toHaveAttribute(
+      "data-captain-id",
+      "1",
+    );
+    expect(screen.getByTestId("mock-pitch")).toHaveAttribute(
+      "data-vice-captain-id",
+      "2",
+    );
   });
 
   it("renders form data in SolverForm component", async () => {
