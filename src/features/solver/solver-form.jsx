@@ -100,7 +100,7 @@ const SolverForm = ({
     isLoading: isUserLeaguesLoading,
     error: userLeaguesError,
   } = useUserLeagues(userEntryId);
-  const { data } = usePlayers({
+  const { data, isLoading: isPlayersLoading, error: playersError } = usePlayers({
     pageSize: 1000,
     pageNumber: 0,
     SortPoints: null,
@@ -113,6 +113,16 @@ const SolverForm = ({
         value: player.id.toString(),
       }))
     : [];
+  const teamOptions = Array.from(
+    new Map(
+      (data?.players || [])
+        .filter((player) => player.team?.id != null && player.team?.name)
+        .map((player) => [
+          player.team.id,
+          { label: player.team.name, value: player.team.id },
+        ]),
+    ).values(),
+  ).sort((a, b) => a.label.localeCompare(b.label));
 
   const gameweeksOptions = Array.from(
     { length: Math.max(0, Math.min(5, 38 - Number(lastUpdate || 0))) },
@@ -153,6 +163,7 @@ const SolverForm = ({
   const transferCaps = watch("max_transfers_per_gw") || {};
   const playersToKeep = watch("playersToKeep") || [];
   const playersToAvoid = watch("playersToAvoid") || [];
+  const teamsToAvoid = watch("teamsToAvoid") || [];
   const currentGameweek = Number(lastUpdate || 1);
   const firstGameweek = Number(lastUpdate || 0) + 1;
   const plannedGameweeks = Array.from(
@@ -179,6 +190,7 @@ const SolverForm = ({
       weeks: Number(data.gameweeks.value),
       must_have: data.playersToKeep?.map((player) => player.value - 1) || [],
       cant_have: data.playersToAvoid?.map((player) => player.value - 1) || [],
+      excluded_teams: data.teamsToAvoid?.map((team) => team.value) || [],
       max_transfers_per_gw: Object.fromEntries(
         plannedGameweeks
           .filter((gameweek) =>
@@ -666,6 +678,7 @@ const SolverForm = ({
             summary={t("solverForm.playerRequirementsSummary", {
               required: playersToKeep.length,
               avoided: playersToAvoid.length,
+              teams: teamsToAvoid.length,
             })}
           >
             <Stack gap={3}>
@@ -707,6 +720,39 @@ const SolverForm = ({
                     />
                   )}
                 />
+              </Field>
+              <Field>
+                <label htmlFor="solver-avoid-teams">
+                  {t("solverForm.avoidTeams")}
+                </label>
+                <Controller
+                  name="teamsToAvoid"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      {...field}
+                      inputId="solver-avoid-teams"
+                      options={teamOptions}
+                      isMulti
+                      isLoading={isPlayersLoading}
+                      isDisabled={!!playersError}
+                      placeholder={t("solverForm.avoidTeamsPlaceholder")}
+                      styles={customStyles({
+                        minWidth: "200px",
+                        maxWidth: "400px",
+                        fontSize: "0.875rem",
+                      })}
+                    />
+                  )}
+                />
+                <Text color="gray.600" fontSize="sm">
+                  {t("solverForm.avoidTeamsHint")}
+                </Text>
+                {playersError && (
+                  <Text role="alert" color="red.600">
+                    {t("solverForm.avoidTeamsError")}
+                  </Text>
+                )}
               </Field>
             </Stack>
           </FormSection>

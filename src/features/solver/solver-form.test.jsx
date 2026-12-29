@@ -26,9 +26,9 @@ describe("SolverForm", () => {
   const mockOnSensitivityCheck = vi.fn();
 
   const mockPlayers = [
-    { id: 1, name: "Player A" },
-    { id: 2, name: "Player B" },
-    { id: 3, name: "Player C" },
+    { id: 1, name: "Player A", team: { id: 2, name: "Arsenal" } },
+    { id: 2, name: "Player B", team: { id: 17, name: "Chelsea" } },
+    { id: 3, name: "Player C", team: { id: 2, name: "Arsenal" } },
   ];
 
   beforeEach(() => {
@@ -213,11 +213,64 @@ describe("SolverForm", () => {
         weeks: 2,
         must_have: [],
         cant_have: [],
+        excluded_teams: [],
         max_transfers_per_gw: {},
         use_xmins_overrides: false,
       }),
     );
     expect(mockOnSubmit).not.toHaveBeenCalled();
+  });
+
+  it("sends selected team IDs to optimization and sensitivity and allows removing them", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={0}
+        onSubmit={mockOnSubmit}
+        onSensitivityCheck={mockOnSensitivityCheck}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{ArrowDown}{Enter}");
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.playerRequirementsTitle/,
+      }),
+    );
+    const teamSelect = screen.getByLabelText("solverForm.avoidTeams");
+    await user.click(teamSelect);
+    await user.click(screen.getByText("Arsenal"));
+    await user.click(teamSelect);
+    await user.click(screen.getByText("Chelsea"));
+
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.sensitivityButton" }),
+    );
+    expect(mockOnSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ excluded_teams: [2, 17] }),
+    );
+    expect(mockOnSensitivityCheck).toHaveBeenLastCalledWith(
+      expect.objectContaining({ excluded_teams: [2, 17] }),
+    );
+
+    await user.click(screen.getByLabelText("Remove Arsenal"));
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+    expect(mockOnSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ excluded_teams: [17] }),
+    );
   });
 
   it("shows a disabled loading button during sensitivity analysis", () => {
