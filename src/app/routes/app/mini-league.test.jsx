@@ -60,7 +60,7 @@ describe("MiniLeaguePage", () => {
             last_captain: 10,
           },
         ],
-        rival_eo: { 10: 0.5, 20: 1.25 },
+        rival_eo: { 10: 0.67, 20: 1.33 },
       },
       isLoading: false,
       error: null,
@@ -81,6 +81,8 @@ describe("MiniLeaguePage", () => {
     expect(screen.queryByText("My team")).not.toBeInTheDocument();
     expect(screen.getAllByText("Player Ten")).toHaveLength(2);
     expect(screen.getByText("Player Twenty")).toBeInTheDocument();
+    expect(screen.getByText("67%")).toBeInTheDocument();
+    expect(screen.getByText("133%")).toBeInTheDocument();
   });
 
   it("shows API errors without crashing the panel", () => {

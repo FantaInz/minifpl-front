@@ -268,6 +268,7 @@
     "availability": "Availability",
     "expectedPoints": "Exp. GW{{gw}}",
     "actualPoints": "Act. GW{{gw}}",
+    "total": "Total",
     "noData": "N/A",
     "noResults": "No results available."
   },

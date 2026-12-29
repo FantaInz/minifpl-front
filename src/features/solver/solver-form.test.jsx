@@ -1,7 +1,15 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  beforeAll,
+  afterAll,
+} from "vitest";
 import SolverForm from "./solver-form";
 import ThemeWrapper from "@/testing/theme-wrapper";
 import { usePlayers } from "@/features/search/api/search-players";
@@ -22,6 +30,18 @@ vi.mock("@/features/solver/api/recommend-chips", () => ({
 }));
 
 describe("SolverForm", () => {
+  beforeAll(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+  });
+  afterAll(() => vi.unstubAllGlobals());
+
   const mockOnSubmit = vi.fn();
   const mockOnSensitivityCheck = vi.fn();
 
@@ -89,7 +109,7 @@ describe("SolverForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("sends differential settings to optimization and sensitivity and exposes help", async () => {
+  it("shows differential help in a portal outside the collapsible section", async () => {
     const user = userEvent.setup();
     render(
       <SolverForm
@@ -99,14 +119,9 @@ describe("SolverForm", () => {
         teamName="Test Team"
         lastUpdate={4}
         onSubmit={mockOnSubmit}
-        onSensitivityCheck={mockOnSensitivityCheck}
       />,
       { wrapper: ThemeWrapper },
     );
-
-    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
-    await user.click(screen.getByLabelText("solverForm.gameweeks"));
-    await user.keyboard("{Enter}");
     await user.click(
       screen.getByRole("button", {
         name: /solverForm.miniLeagueStrategyTitle/,
@@ -129,8 +144,37 @@ describe("SolverForm", () => {
       ).toHaveTextContent(info);
       await user.click(button);
       expect(button).toHaveFocus();
+      const tooltip = await screen.findByRole("tooltip");
+      expect(tooltip).toHaveTextContent(info);
+      expect(button.closest('[data-scope="collapsible"]')).not.toContainElement(
+        tooltip,
+      );
     }
+  });
 
+  it("sends differential settings to optimization and sensitivity", async () => {
+    const user = userEvent.setup();
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={4}
+        onSubmit={mockOnSubmit}
+        onSensitivityCheck={mockOnSensitivityCheck}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{Enter}");
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.miniLeagueStrategyTitle/,
+      }),
+    );
     fireEvent.change(screen.getByLabelText("solverForm.differentialWeight"), {
       target: { value: "0.2" },
     });

@@ -34,6 +34,24 @@ const PlanDetailsAccordion = ({ planDetails }) => {
             const gw = planDetails.start_gameweek + i;
             const squad = planDetails.squads[i];
             const transfers = planDetails.transfers[i];
+            const transferIn = transfers?.transfer_in || [];
+            const transferOut = transfers?.transfer_out || [];
+            const inIds = new Set(
+              transferIn
+                .filter((player) => player.id != null)
+                .map((player) => String(player.id)),
+            );
+            const outIds = new Set(
+              transferOut
+                .filter((player) => player.id != null)
+                .map((player) => String(player.id)),
+            );
+            const visibleIn = transferIn.filter(
+              (player) => player.id == null || !outIds.has(String(player.id)),
+            );
+            const visibleOut = transferOut.filter(
+              (player) => player.id == null || !inIds.has(String(player.id)),
+            );
             const chipCode = {
               wildcard: "WC",
               freehit: "FH",
@@ -86,9 +104,9 @@ const PlanDetailsAccordion = ({ planDetails }) => {
                       label={t("planDetails.transferOut")}
                       grow
                       value={
-                        transfers?.transfer_out?.length > 0 ? (
+                        visibleOut.length > 0 ? (
                           <List.Root variant="plain" mt={2}>
-                            {transfers.transfer_out.map((out, index) => (
+                            {visibleOut.map((out, index) => (
                               <List.Item key={index}>{out.name}</List.Item>
                             ))}
                           </List.Root>
@@ -103,9 +121,9 @@ const PlanDetailsAccordion = ({ planDetails }) => {
                       label={t("planDetails.transferIn")}
                       grow
                       value={
-                        transfers?.transfer_in?.length > 0 ? (
+                        visibleIn.length > 0 ? (
                           <List.Root variant="plain" mt={2}>
-                            {transfers.transfer_in.map((inTransfer, index) => (
+                            {visibleIn.map((inTransfer, index) => (
                               <List.Item key={index}>
                                 {inTransfer.name}
                               </List.Item>

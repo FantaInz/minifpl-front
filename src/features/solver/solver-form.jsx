@@ -12,6 +12,7 @@ import {
   Stack,
   Table,
   Text,
+  VisuallyHidden,
 } from "@chakra-ui/react";
 import { useForm, Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,7 @@ import { getStoredLeagueId } from "@/features/mini-league/league-id";
 import { paths } from "@/config/paths";
 import { useXminsOverrides } from "@/features/xmins-overrides/api/xmins-overrides";
 import SensitivityResults from "@/features/solver/sensitivity-results";
+import { Tooltip } from "@/components/ui/tooltip";
 
 const CHIPS = [
   { key: "wildcard", code: "WC" },
@@ -73,52 +75,41 @@ FormSection.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
-const FieldInfo = ({ id, label, content }) => (
-  <Box
-    position="relative"
-    display="inline-flex"
-    css={{
-      "&:hover [role=tooltip], &:focus-within [role=tooltip]": {
-        display: "block",
-      },
-    }}
-  >
-    <Box
-      as="button"
-      type="button"
-      aria-label={label}
-      aria-describedby={id}
-      onClick={(event) => event.currentTarget.focus()}
-      borderWidth="1px"
-      borderRadius="full"
-      width="20px"
-      height="20px"
-      fontSize="xs"
-      fontWeight="bold"
-    >
-      ?
-    </Box>
-    <Box
-      id={id}
-      role="tooltip"
-      display="none"
-      position="absolute"
-      top="100%"
-      left="0"
-      zIndex="tooltip"
-      width="280px"
-      maxWidth="80vw"
-      p={3}
-      borderRadius="md"
-      bg="gray.800"
-      color="white"
-      boxShadow="lg"
-      fontSize="sm"
-    >
-      {content}
-    </Box>
-  </Box>
-);
+const FieldInfo = ({ id, label, content }) => {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <>
+      <VisuallyHidden id={id}>{content}</VisuallyHidden>
+      <Tooltip
+        portalled
+        open={open}
+        onOpenChange={(details) => setOpen(details.open)}
+        closeOnClick={false}
+        closeOnPointerDown={false}
+        content={content}
+        positioning={{ placement: "top" }}
+        contentProps={{ maxWidth: "min(280px, 80vw)" }}
+      >
+        <Box
+          as="button"
+          type="button"
+          aria-label={label}
+          aria-describedby={id}
+          onClick={() => setOpen(true)}
+          borderWidth="1px"
+          borderRadius="full"
+          width="20px"
+          height="20px"
+          fontSize="xs"
+          fontWeight="bold"
+        >
+          ?
+        </Box>
+      </Tooltip>
+    </>
+  );
+};
 
 FieldInfo.propTypes = {
   id: PropTypes.string.isRequired,
@@ -472,65 +463,70 @@ const SolverForm = ({
                   />
                 )}
               />
-              <Field
-                invalid={!!errors.differential_weight}
-                errorText={errors.differential_weight?.message}
-              >
-                <Flex align="center" gap={2}>
-                  <label htmlFor="solver-differential-weight">
-                    {t("solverForm.differentialWeight")}
-                  </label>
-                  <FieldInfo
-                    id="differential-weight-info"
-                    label={t("solverForm.differentialWeightInfoLabel")}
-                    content={t("solverForm.differentialWeightInfo")}
+              <SimpleGrid columns={{ base: 1, md: 2 }} gap={3}>
+                <Field
+                  invalid={!!errors.differential_weight}
+                  errorText={errors.differential_weight?.message}
+                >
+                  <Flex align="center" gap={2}>
+                    <label htmlFor="solver-differential-weight">
+                      {t("solverForm.differentialWeight")}
+                    </label>
+                    <FieldInfo
+                      id="differential-weight-info"
+                      label={t("solverForm.differentialWeightInfoLabel")}
+                      content={t("solverForm.differentialWeightInfo")}
+                    />
+                  </Flex>
+                  <Input
+                    id="solver-differential-weight"
+                    type="number"
+                    min="0"
+                    max="0.5"
+                    step="0.05"
+                    {...register("differential_weight", {
+                      valueAsNumber: true,
+                      validate: (value) =>
+                        (Number.isFinite(value) &&
+                          value >= 0 &&
+                          value <= 0.5 &&
+                          Math.abs(value * 20 - Math.round(value * 20)) <
+                            1e-8) ||
+                        t("solverForm.invalidDifferentialWeight"),
+                    })}
                   />
-                </Flex>
-                <Input
-                  id="solver-differential-weight"
-                  type="number"
-                  min="0"
-                  max="0.5"
-                  step="0.05"
-                  {...register("differential_weight", {
-                    valueAsNumber: true,
-                    validate: (value) =>
-                      (Number.isFinite(value) &&
-                        value >= 0 &&
-                        value <= 0.5 &&
-                        Math.abs(value * 20 - Math.round(value * 20)) < 1e-8) ||
-                      t("solverForm.invalidDifferentialWeight"),
-                  })}
-                />
-              </Field>
-              <Field
-                invalid={!!errors.mini_league_top_n}
-                errorText={errors.mini_league_top_n?.message}
-              >
-                <Flex align="center" gap={2}>
-                  <label htmlFor="solver-mini-league-top-n">
-                    {t("solverForm.differentialTopN")}
-                  </label>
-                  <FieldInfo
-                    id="differential-top-n-info"
-                    label={t("solverForm.differentialTopNInfoLabel")}
-                    content={t("solverForm.differentialTopNInfo")}
+                </Field>
+                <Field
+                  invalid={!!errors.mini_league_top_n}
+                  errorText={errors.mini_league_top_n?.message}
+                >
+                  <Flex align="center" gap={2}>
+                    <label htmlFor="solver-mini-league-top-n">
+                      {t("solverForm.differentialTopN")}
+                    </label>
+                    <FieldInfo
+                      id="differential-top-n-info"
+                      label={t("solverForm.differentialTopNInfoLabel")}
+                      content={t("solverForm.differentialTopNInfo")}
+                    />
+                  </Flex>
+                  <Input
+                    id="solver-mini-league-top-n"
+                    type="number"
+                    min="1"
+                    max="20"
+                    step="1"
+                    {...register("mini_league_top_n", {
+                      valueAsNumber: true,
+                      validate: (value) =>
+                        (Number.isInteger(value) &&
+                          value >= 1 &&
+                          value <= 20) ||
+                        t("solverForm.invalidDifferentialTopN"),
+                    })}
                   />
-                </Flex>
-                <Input
-                  id="solver-mini-league-top-n"
-                  type="number"
-                  min="1"
-                  max="20"
-                  step="1"
-                  {...register("mini_league_top_n", {
-                    valueAsNumber: true,
-                    validate: (value) =>
-                      (Number.isInteger(value) && value >= 1 && value <= 20) ||
-                      t("solverForm.invalidDifferentialTopN"),
-                  })}
-                />
-              </Field>
+                </Field>
+              </SimpleGrid>
             </Stack>
           </FormSection>
 

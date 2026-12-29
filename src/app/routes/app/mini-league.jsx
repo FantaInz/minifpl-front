@@ -264,7 +264,7 @@ const MiniLeaguePage = () => {
                         <Table.Cell>
                           {playerNames.get(playerId) || `#${playerId}`}
                         </Table.Cell>
-                        <Table.Cell>{eo.toFixed(2)}</Table.Cell>
+                        <Table.Cell>{(eo * 100).toFixed(0)}%</Table.Cell>
                       </Table.Row>
                     ))}
                     {topRivalEo.length === 0 && (

@@ -80,6 +80,8 @@ describe("Predictions gameweek range", () => {
     const row = within(table).getByText("Player").closest("tr");
     expect(within(row).getByText("19.00")).toBeInTheDocument();
     expect(within(row).getByText("23.00")).toBeInTheDocument();
+    expect(within(row).getByText("105.00")).toBeInTheDocument();
+    expect(headers).toContain("resultTable.total");
     expect(within(row).queryByText("18.00")).not.toBeInTheDocument();
   });
 

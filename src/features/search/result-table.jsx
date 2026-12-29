@@ -5,39 +5,71 @@ import { useTranslation } from "react-i18next";
 
 const ResultTable = ({ startGameweek, endGameweek, players }) => {
   const { t } = useTranslation();
+  const gameweeks = Array.from(
+    { length: Math.max(0, endGameweek - startGameweek + 1) },
+    (_, index) => startGameweek + index,
+  );
+  const actualGameweeks = new Set(
+    gameweeks.filter((gw) =>
+      players.some((player) => {
+        const points = player.points?.[gw - 1];
+        return (
+          points != null && points !== "" && Number.isFinite(Number(points))
+        );
+      }),
+    ),
+  );
+  const totalExpectedPoints = (player) => {
+    const values = gameweeks
+      .map((gw) => player.expectedPoints?.[gw - 1])
+      .filter(
+        (value) =>
+          value != null && value !== "" && Number.isFinite(Number(value)),
+      );
+    return values.length
+      ? values.reduce((sum, value) => sum + Number(value), 0).toFixed(2)
+      : t("resultTable.noData");
+  };
 
   const renderPointsColumns = () => {
     const columns = [];
-    for (let gw = startGameweek; gw <= endGameweek; gw++) {
+    for (const gw of gameweeks) {
       columns.push(
         <Table.ColumnHeader key={`expected-${gw}`}>
           {t("resultTable.expectedPoints", { gw })}
         </Table.ColumnHeader>,
       );
-      columns.push(
-        <Table.ColumnHeader key={`actual-${gw}`}>
-          {t("resultTable.actualPoints", { gw })}
-        </Table.ColumnHeader>,
-      );
+      if (actualGameweeks.has(gw)) {
+        columns.push(
+          <Table.ColumnHeader key={`actual-${gw}`}>
+            {t("resultTable.actualPoints", { gw })}
+          </Table.ColumnHeader>,
+        );
+      }
     }
     return columns;
   };
 
   const renderPointsCells = (player) => {
     const cells = [];
-    for (let gw = startGameweek; gw <= endGameweek; gw++) {
+    for (const gw of gameweeks) {
+      const expected = player.expectedPoints?.[gw - 1];
       cells.push(
         <Table.Cell key={`expected-${gw}`}>
-          {player.expectedPoints?.[gw - 1] !== undefined
-            ? parseFloat(player.expectedPoints[gw - 1]).toFixed(2)
+          {expected != null &&
+          expected !== "" &&
+          Number.isFinite(Number(expected))
+            ? Number(expected).toFixed(2)
             : t("resultTable.noData")}
         </Table.Cell>,
       );
-      cells.push(
-        <Table.Cell key={`actual-${gw}`}>
-          {player.points?.[gw - 1] ?? t("resultTable.noData")}
-        </Table.Cell>,
-      );
+      if (actualGameweeks.has(gw)) {
+        cells.push(
+          <Table.Cell key={`actual-${gw}`}>
+            {player.points?.[gw - 1] ?? t("resultTable.noData")}
+          </Table.Cell>,
+        );
+      }
     }
     return cells;
   };
@@ -62,6 +94,7 @@ const ResultTable = ({ startGameweek, endGameweek, players }) => {
               {t("resultTable.availability")}
             </Table.ColumnHeader>
             {renderPointsColumns()}
+            <Table.ColumnHeader>{t("resultTable.total")}</Table.ColumnHeader>
           </Table.Row>
         </Table.Header>
         <Table.Body>
@@ -82,6 +115,7 @@ const ResultTable = ({ startGameweek, endGameweek, players }) => {
                     : t("resultTable.noData")}
                 </Table.Cell>
                 {renderPointsCells(player)}
+                <Table.Cell>{totalExpectedPoints(player)}</Table.Cell>
               </Table.Row>
             ))
           ) : (
@@ -108,7 +142,9 @@ ResultTable.propTypes = {
       position: PropTypes.string.isRequired,
       price: PropTypes.number.isRequired,
       availability: PropTypes.number,
-      expectedPoints: PropTypes.arrayOf(PropTypes.string),
+      expectedPoints: PropTypes.arrayOf(
+        PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+      ),
       points: PropTypes.arrayOf(PropTypes.number),
     }),
   ).isRequired,

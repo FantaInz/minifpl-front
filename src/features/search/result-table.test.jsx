@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import ResultTable from "./result-table";
 import ThemeWrapper from "@/testing/theme-wrapper";
@@ -73,9 +73,45 @@ describe("ResultTable", () => {
     expect(screen.getByText("Team C")).toBeInTheDocument();
     expect(screen.getByText("Midfielder")).toBeInTheDocument();
     expect(screen.getByText("6.0")).toBeInTheDocument();
-    expect(screen.getAllByText("resultTable.noData")).toHaveLength(2);
-    expect(screen.getByText("6.50")).toBeInTheDocument();
+    expect(screen.getAllByText("resultTable.noData")).toHaveLength(1);
+    expect(screen.getAllByText("6.50")).toHaveLength(2);
     expect(screen.getByText("6")).toBeInTheDocument();
+  });
+
+  it("shows actual points only for weeks with data on this page and sums the selected range", () => {
+    const players = [
+      {
+        ...mockPlayers[0],
+        expectedPoints: [99, "1.25", 2, null],
+        points: [5, null, 0, null],
+      },
+      {
+        ...mockPlayers[1],
+        expectedPoints: [99, null, null, null],
+        points: [5, null, null, null],
+      },
+    ];
+    const { rerender } = render(
+      <ResultTable startGameweek={2} endGameweek={4} players={players} />,
+      { wrapper: ThemeWrapper },
+    );
+
+    expect(screen.getAllByText("resultTable.actualPoints")).toHaveLength(1);
+    expect(screen.getByText("resultTable.total")).toBeInTheDocument();
+    const firstRow = screen.getByText("Player 1").closest("tr");
+    const secondRow = screen.getByText("Player 2").closest("tr");
+    expect(within(firstRow).getByText("3.25")).toBeInTheDocument();
+    expect(within(firstRow).getByText("0")).toBeInTheDocument();
+    expect(within(secondRow).getAllByText("resultTable.noData")).toHaveLength(
+      6,
+    );
+
+    rerender(
+      <ResultTable startGameweek={2} endGameweek={4} players={[players[1]]} />,
+    );
+    expect(
+      screen.queryByText("resultTable.actualPoints"),
+    ).not.toBeInTheDocument();
   });
 
   it("renders 'resultTable.noResults' when players array is empty", () => {

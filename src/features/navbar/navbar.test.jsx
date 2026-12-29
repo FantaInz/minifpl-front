@@ -57,6 +57,21 @@ describe("NavBar", () => {
     ).toHaveAttribute("href", paths.app.xminsOverrides.path);
   });
 
+  it("opens and closes the mobile navigation", () => {
+    render(<NavBar />, { wrapper: ThemeWrapper });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(
+      screen.getByRole("button", { name: "Close menu" }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("nav-navbar.solver-mobile")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
+    expect(
+      screen.getByRole("button", { name: "Open menu" }),
+    ).toBeInTheDocument();
+  });
+
   it("logs out when clicking the logout button", async () => {
     render(<NavBar />, { wrapper: ThemeWrapper });
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import PlanDetailsAccordion from "./plan-details-accordion";
@@ -22,5 +22,66 @@ describe("PlanDetailsAccordion", () => {
     expect(screen.getByLabelText("planDetails.activeChip")).toHaveTextContent(
       "BB",
     );
+  });
+
+  it("hides players transferred both ways only within the same gameweek", () => {
+    render(
+      <PlanDetailsAccordion
+        planDetails={{
+          start_gameweek: 20,
+          end_gameweek: 21,
+          squads: [{ active_chip: "wildcard" }, {}],
+          transfers: [
+            {
+              transfer_out: [
+                { id: 1, name: "Same" },
+                { id: 2, name: "Sold" },
+              ],
+              transfer_in: [
+                { id: 1, name: "Same" },
+                { id: 3, name: "Bought" },
+              ],
+            },
+            { transfer_out: [{ id: 3, name: "Bought" }], transfer_in: null },
+          ],
+        }}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    const triggers = screen.getAllByRole("button", {
+      name: /planDetails.gameweek/,
+    });
+    fireEvent.click(triggers[0]);
+    expect(screen.queryByText("Same")).not.toBeInTheDocument();
+    expect(screen.getByText("Sold")).toBeInTheDocument();
+    expect(screen.getAllByText("Bought")).toHaveLength(2);
+    fireEvent.click(triggers[1]);
+    expect(screen.getAllByText("Bought")).toHaveLength(2);
+    expect(screen.getByText("planDetails.noTransfers")).toBeInTheDocument();
+  });
+
+  it("shows no transfers when both lists cancel out", () => {
+    render(
+      <PlanDetailsAccordion
+        planDetails={{
+          start_gameweek: 20,
+          end_gameweek: 20,
+          squads: [{}],
+          transfers: [
+            {
+              transfer_out: [{ id: 1, name: "Same" }],
+              transfer_in: [{ id: 1, name: "Same" }],
+            },
+          ],
+        }}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /planDetails.gameweek/ }),
+    );
+    expect(screen.queryByText("Same")).not.toBeInTheDocument();
+    expect(screen.getAllByText("planDetails.noTransfers")).toHaveLength(2);
   });
 });

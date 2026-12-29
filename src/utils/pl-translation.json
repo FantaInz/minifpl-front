@@ -343,6 +343,7 @@
     "availability": "Dostępność",
     "expectedPoints": "Przew. GW{{gw}}",
     "actualPoints": "Zdob. GW{{gw}}",
+    "total": "Suma",
     "noData": "Brak",
     "noResults": "Brak wyników."
   },

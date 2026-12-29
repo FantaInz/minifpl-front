@@ -27,7 +27,7 @@ const NavBar = () => {
   const toggleMenu = () => setIsOpen(!isOpen);
 
   const logout = useLogout();
-  const isMobile = useBreakpointValue({ base: true, md: false });
+  const isMobile = useBreakpointValue({ base: true, xl: false });
   const queryClient = useQueryClient();
 
   const handleLogout = async () => {
@@ -57,7 +57,7 @@ const NavBar = () => {
         <HStack
           spacing={8}
           alignItems="center"
-          display={{ base: "none", md: "flex" }}
+          display={{ base: "none", xl: "flex" }}
         >
           {Links.map((link) => (
             <NavLinkItem
@@ -72,14 +72,14 @@ const NavBar = () => {
 
         <Flex
           alignItems="center"
-          display={{ base: "none", md: "flex" }}
+          display={{ base: "none", xl: "flex" }}
           gap={4}
         >
           <LanguageSwitcher />
           <LogoutButton onClick={handleLogout} />
         </Flex>
 
-        <Flex display={{ base: "flex", md: "none" }} ml={2}>
+        <Flex display={{ base: "flex", xl: "none" }} ml={2}>
           {isOpen ? (
             <CloseButton onClick={toggleMenu} aria-label="Close menu" />
           ) : (
