@@ -7,7 +7,15 @@ import TeamShirt from "@/components/ui/team-shirt";
 import { getLastName } from "@/utils/get-last-name";
 import { Tooltip } from "./tooltip";
 
-const Player = ({ name, webName, team, position, points }) => {
+const Player = ({
+  name,
+  webName,
+  team,
+  position,
+  points,
+  isCaptain,
+  price,
+}) => {
   const { t } = useTranslation();
 
   const displayName = webName || getLastName(name);
@@ -166,6 +174,12 @@ const Player = ({ name, webName, team, position, points }) => {
         >
           {displayName}
         </Text>
+        {isCaptain && (
+          <Text fontWeight="bold" aria-label={t("dreamTeam.captain")}>
+            C
+          </Text>
+        )}
+        {price != null && <Text fontSize="xs">{(price / 10).toFixed(1)}M</Text>}
 
         {hasVisiblePoints && (
           <>
@@ -190,6 +204,8 @@ Player.propTypes = {
     }),
   ]).isRequired,
   position: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  isCaptain: PropTypes.bool,
+  price: PropTypes.number,
   points: PropTypes.shape({
     actual: PropTypes.number,
     expected: PropTypes.number,

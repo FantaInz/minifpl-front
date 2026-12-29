@@ -37,8 +37,22 @@
     "solver": "Solver",
     "plans": "Twoje Plany",
     "predictions": "Predykcje",
+    "dreamTeam": "Skład kolejki",
     "miniLeague": "Mini-League",
     "xminsOverrides": "Korekty xMins"
+  },
+  "dreamTeam": {
+    "title": "Skład kolejki (Free Hit 100M)",
+    "gameweek": "Kolejka",
+    "chooseGameweek": "Wybierz kolejkę",
+    "noUpcoming": "Najbliższa kolejka jest niedostępna. Wybierz kolejkę ręcznie.",
+    "budget": "Koszt składu",
+    "points": "Przewidywane punkty XI (z kapitanem)",
+    "captain": "Kapitan",
+    "bench": "Ławka rezerwowych",
+    "empty": "Brak składu dla tej kolejki.",
+    "error": "Nie udało się pobrać składu kolejki.",
+    "loading": "Generowanie składu kolejki..."
   },
   "solverPage": {
     "loadingSquad": "Pobieranie danych o składzie...",

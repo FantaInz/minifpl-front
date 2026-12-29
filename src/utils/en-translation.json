@@ -37,8 +37,22 @@
     "solver": "Solver",
     "plans": "Your Plans",
     "predictions": "Predictions",
+    "dreamTeam": "Dream Team",
     "miniLeague": "Mini-League",
     "xminsOverrides": "xMins overrides"
+  },
+  "dreamTeam": {
+    "title": "Dream Team (Free Hit 100M)",
+    "gameweek": "Gameweek",
+    "chooseGameweek": "Choose a gameweek",
+    "noUpcoming": "The next gameweek is unavailable. Choose a gameweek manually.",
+    "budget": "Squad cost",
+    "points": "Expected XI points (including captain)",
+    "captain": "Captain",
+    "bench": "Bench",
+    "empty": "No squad available for this gameweek.",
+    "error": "Could not load the Dream Team.",
+    "loading": "Generating Dream Team..."
   },
   "solverPage": {
     "loadingSquad": "Fetching squad data...",

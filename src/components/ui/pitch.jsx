@@ -1,7 +1,8 @@
 import React from "react";
 import PropTypes from "prop-types";
-import { Box, Flex } from "@chakra-ui/react";
+import { Box, Flex, Text } from "@chakra-ui/react";
 import Player from "@/components/ui/player";
+import footballField from "@/assets/Football_field.svg";
 
 const getPlayerRole = (player) =>
   typeof player.position === "string"
@@ -67,7 +68,14 @@ const getDisplayPoints = (player, gameweek, displayMode) => {
   };
 };
 
-const Pitch = ({ players, gameweek, displayMode }) => {
+const Pitch = ({
+  players,
+  gameweek,
+  displayMode,
+  captainId,
+  showBenchPrices,
+  benchHeading,
+}) => {
   const { benchPlayers, mainPlayers } = splitPlayersByPickOrder(players);
 
   const { gk, def, mid, fwd } = groupPlayersByPosition(mainPlayers);
@@ -85,6 +93,7 @@ const Pitch = ({ players, gameweek, displayMode }) => {
             team={player.team}
             position={getPlayerRole(player)}
             points={displayPoints}
+            isCaptain={player.id === captainId}
           />
         );
       })}
@@ -100,7 +109,7 @@ const Pitch = ({ players, gameweek, displayMode }) => {
         width="100%"
         aspectRatio="2 / 3"
         p={4}
-        bgImage="url(/src/assets/Football_field.svg)"
+        bgImage={`url(${footballField})`}
         bgSize="contain"
         bgPosition="center top"
         bgRepeat="no-repeat"
@@ -118,6 +127,11 @@ const Pitch = ({ players, gameweek, displayMode }) => {
           borderRadius="md"
           p={[0, 5]}
         >
+          {benchHeading && (
+            <Text fontWeight="bold" mb={3}>
+              {benchHeading}
+            </Text>
+          )}
           <Flex justify="center" wrap="wrap" gap={[3, 8]}>
             {benchPlayers.map((player) => {
               const displayPoints = getDisplayPoints(
@@ -134,6 +148,7 @@ const Pitch = ({ players, gameweek, displayMode }) => {
                   team={player.team}
                   position={getPlayerRole(player)}
                   points={displayPoints}
+                  price={showBenchPrices ? player.price : undefined}
                 />
               );
             })}
@@ -155,6 +170,7 @@ Pitch.propTypes = {
       pickPosition: PropTypes.number,
       pick_position: PropTypes.number,
       element_type: PropTypes.number,
+      price: PropTypes.number,
       team: PropTypes.shape({
         id: PropTypes.number.isRequired,
         name: PropTypes.string.isRequired,
@@ -167,6 +183,9 @@ Pitch.propTypes = {
   ).isRequired,
   gameweek: PropTypes.number.isRequired,
   displayMode: PropTypes.oneOf(["actual", "expected", "both"]).isRequired,
+  captainId: PropTypes.number,
+  showBenchPrices: PropTypes.bool,
+  benchHeading: PropTypes.string,
 };
 
 export default Pitch;

@@ -28,6 +28,9 @@ describe("NavBar", () => {
       screen.getByTestId("nav-navbar.predictions-desktop"),
     ).toBeInTheDocument();
     expect(
+      screen.getByTestId("nav-navbar.dreamteam-desktop"),
+    ).toBeInTheDocument();
+    expect(
       screen.getByTestId("nav-navbar.minileague-desktop"),
     ).toBeInTheDocument();
     expect(
@@ -49,6 +52,9 @@ describe("NavBar", () => {
     expect(
       screen.getByTestId("nav-navbar.predictions-desktop").closest("a"),
     ).toHaveAttribute("href", paths.app.predictions.path);
+    expect(
+      screen.getByTestId("nav-navbar.dreamteam-desktop").closest("a"),
+    ).toHaveAttribute("href", paths.app.dreamTeam.path);
     expect(
       screen.getByTestId("nav-navbar.minileague-desktop").closest("a"),
     ).toHaveAttribute("href", paths.app.miniLeague.path);
