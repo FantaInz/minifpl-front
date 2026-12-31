@@ -55,6 +55,7 @@ describe("SolverForm", () => {
     mockOnSubmit.mockClear();
     mockOnSensitivityCheck.mockClear();
     localStorage.removeItem("miniLeagueId");
+    localStorage.removeItem("minifpl_solver_last_setup_v1");
     usePlayers.mockReturnValue({
       data: { players: mockPlayers },
     });
@@ -590,5 +591,241 @@ describe("SolverForm", () => {
         max_transfers_per_gw: { 1: 0 },
       }),
     );
+  });
+
+  it("restores the submitted setup after remounting", async () => {
+    const user = userEvent.setup();
+    const chipStatus = Object.fromEntries(
+      ["wildcard", "freehit", "bboost", "3xc"].map((chip) => [
+        chip,
+        { available_first_half: true, available_second_half: true },
+      ]),
+    );
+    const form = (
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={4}
+        chipStatus={chipStatus}
+        onSubmit={mockOnSubmit}
+      />
+    );
+    const { unmount } = render(form, { wrapper: ThemeWrapper });
+
+    await user.type(screen.getByLabelText("solverForm.planName"), "My plan");
+    await user.click(screen.getByLabelText("solverForm.gameweeks"));
+    await user.keyboard("{ArrowDown}{Enter}");
+    await user.selectOptions(
+      document.getElementById("planned-chip-5"),
+      "wildcard",
+    );
+    await user.click(
+      screen.getByRole("checkbox", { name: "solverForm.useXminsOverrides" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /solverForm.transferLimitsTitle/ }),
+    );
+    fireEvent.change(screen.getByTestId("max-transfers-5"), {
+      target: { value: "0" },
+    });
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.miniLeagueStrategyTitle/,
+      }),
+    );
+    await user.selectOptions(
+      screen.getByLabelText("solverForm.leagueId"),
+      "456",
+    );
+    fireEvent.change(screen.getByLabelText("solverForm.differentialWeight"), {
+      target: { value: "0.2" },
+    });
+    fireEvent.change(screen.getByLabelText("solverForm.differentialTopN"), {
+      target: { value: "3" },
+    });
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.playerRequirementsTitle/,
+      }),
+    );
+    await user.click(screen.getByText("solverForm.mustHavePlaceholder"));
+    await user.click(screen.getByText("Player A"));
+    await user.click(screen.getByText("solverForm.avoidPlaceholder"));
+    await user.click(screen.getByText("Player B"));
+    await user.click(screen.getByLabelText("solverForm.avoidTeams"));
+    await user.click(screen.getByText("Chelsea"));
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+    expect(mockOnSubmit).toHaveBeenCalledTimes(1);
+    unmount();
+
+    render(form, { wrapper: ThemeWrapper });
+    expect(screen.getByLabelText("solverForm.planName")).toHaveValue("My plan");
+    expect(document.getElementById("planned-chip-6")).toBeInTheDocument();
+    expect(document.getElementById("planned-chip-5")).toHaveValue("wildcard");
+    expect(
+      screen.getByRole("checkbox", { name: "solverForm.useXminsOverrides" }),
+    ).not.toBeChecked();
+    await user.click(
+      screen.getByRole("button", { name: /solverForm.transferLimitsTitle/ }),
+    );
+    expect(screen.getByTestId("max-transfers-5")).toHaveValue(0);
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.miniLeagueStrategyTitle/,
+      }),
+    );
+    expect(screen.getByLabelText("solverForm.leagueId")).toHaveValue("456");
+    expect(screen.getByLabelText("solverForm.differentialWeight")).toHaveValue(
+      0.2,
+    );
+    expect(screen.getByLabelText("solverForm.differentialTopN")).toHaveValue(3);
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.playerRequirementsTitle/,
+      }),
+    );
+    expect(screen.getByText("Player A")).toBeInTheDocument();
+    expect(screen.getByText("Player B")).toBeInTheDocument();
+    expect(screen.getByText("Chelsea")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+    expect(mockOnSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        weeks: 2,
+        must_have: [0],
+        cant_have: [1],
+        excluded_teams: [17],
+        planned_chips: { 5: "wildcard" },
+        max_transfers_per_gw: { 5: 0 },
+        differential_weight: 0.2,
+        mini_league_top_n: 3,
+        mini_league_id: 456,
+        use_xmins_overrides: false,
+      }),
+    );
+  });
+
+  it("falls back to defaults for corrupt saved JSON", () => {
+    localStorage.setItem("minifpl_solver_last_setup_v1", "{invalid");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={4}
+        onSubmit={mockOnSubmit}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+    expect(screen.getByLabelText("solverForm.planName")).toHaveValue("");
+    expect(
+      screen.getByRole("checkbox", { name: "solverForm.useXminsOverrides" }),
+    ).toBeChecked();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("discards only gameweek settings outside the current horizon", async () => {
+    localStorage.setItem(
+      "minifpl_solver_last_setup_v1",
+      JSON.stringify({
+        values: {
+          planName: "Saved plan",
+          gameweeks: { label: "5", value: "5" },
+          max_transfers_per_gw: { 36: 0, 37: 1, 38: 2, 39: 3 },
+        },
+        plannedChips: {
+          36: "freehit",
+          37: "wildcard",
+          38: "bboost",
+          39: "3xc",
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={36}
+        onSubmit={mockOnSubmit}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+    expect(screen.getByLabelText("solverForm.planName")).toHaveValue(
+      "Saved plan",
+    );
+    expect(document.getElementById("planned-chip-38")).toBeInTheDocument();
+    expect(document.getElementById("planned-chip-37")).toHaveValue("wildcard");
+    expect(document.getElementById("planned-chip-38")).toHaveValue("bboost");
+    await user.click(
+      screen.getByRole("button", { name: /solverForm.transferLimitsTitle/ }),
+    );
+    expect(screen.getByTestId("max-transfers-37")).toHaveValue(1);
+    expect(screen.getByTestId("max-transfers-38")).toHaveValue(2);
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.submitButton" }),
+    );
+    expect(mockOnSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        planned_chips: { 37: "wildcard", 38: "bboost" },
+        max_transfers_per_gw: { 37: 1, 38: 2 },
+      }),
+    );
+  });
+
+  it("resets the form and removes the saved setup", async () => {
+    localStorage.setItem(
+      "minifpl_solver_last_setup_v1",
+      JSON.stringify({
+        values: {
+          planName: "Saved plan",
+          gameweeks: { label: "1", value: "1" },
+          use_xmins_overrides: false,
+          playersToKeep: [{ label: "Player A", value: "1" }],
+        },
+        plannedChips: { 5: "wildcard" },
+      }),
+    );
+    const user = userEvent.setup();
+    const form = (
+      <SolverForm
+        freeTransfers={2}
+        budget={100}
+        teamId={123}
+        teamName="Test Team"
+        lastUpdate={4}
+        onSubmit={mockOnSubmit}
+      />
+    );
+    const { unmount } = render(form, { wrapper: ThemeWrapper });
+    await user.click(
+      screen.getByRole("button", { name: "solverForm.resetSettings" }),
+    );
+    expect(localStorage.getItem("minifpl_solver_last_setup_v1")).toBeNull();
+    expect(screen.getByLabelText("solverForm.planName")).toHaveValue("");
+    expect(
+      screen.getByRole("checkbox", { name: "solverForm.useXminsOverrides" }),
+    ).toBeChecked();
+    expect(document.getElementById("planned-chip-5")).not.toBeInTheDocument();
+    expect(mockOnSubmit).not.toHaveBeenCalled();
+    unmount();
+    render(form, { wrapper: ThemeWrapper });
+    expect(screen.getByLabelText("solverForm.planName")).toHaveValue("");
+    await user.click(
+      screen.getByRole("button", {
+        name: /solverForm.playerRequirementsTitle/,
+      }),
+    );
+    expect(screen.queryByText("Player A")).not.toBeInTheDocument();
   });
 });

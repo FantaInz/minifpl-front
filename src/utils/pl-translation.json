@@ -162,6 +162,7 @@
     "applyRecommendation": "Ustaw w solverze",
     "noRecommendations": "Brak rekomendacji chipów dla tego horyzontu.",
     "submitButton": "Uruchom",
+    "resetSettings": "Resetuj ustawienia",
     "sensitivityButton": "Sprawdź stabilność (±12%)",
     "sensitivityLoading": "Symuluję 12 wariantów…",
     "sensitivityError": "Nie udało się sprawdzić stabilności: {{detail}}",

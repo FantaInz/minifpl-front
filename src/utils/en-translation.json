@@ -162,6 +162,7 @@
     "applyRecommendation": "Set in solver",
     "noRecommendations": "No chip recommendations are available for this horizon.",
     "submitButton": "Run",
+    "resetSettings": "Reset settings",
     "sensitivityButton": "Check stability (±12%)",
     "sensitivityLoading": "Simulating 12 variants…",
     "sensitivityError": "Could not check stability: {{detail}}",

@@ -16,6 +16,9 @@ A Fantasy Premier League web app built with **React** using a structure inspired
 ### **Solver Page**
 
 View your squad from the last gameweek and start the solver.  
+The last submitted solver settings are saved in the browser and restored on
+return. Use **Reset settings** to clear them; the shared mini-league preference
+remains the default league.
 ![Solver Page](screenshots/solver.png)
 
 ### **Plans Page**

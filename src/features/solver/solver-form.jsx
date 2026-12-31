@@ -41,6 +41,118 @@ const CHIPS = [
   { key: "3xc", code: "TC" },
 ];
 
+const SOLVER_SETUP_KEY = "minifpl_solver_last_setup_v1";
+
+const getDefaultValues = () => {
+  let leagueId = "";
+  try {
+    leagueId = getStoredLeagueId();
+  } catch (error) {
+    console.warn("Could not read the saved league ID", error);
+  }
+  return {
+    planName: "",
+    league_id: leagueId,
+    gameweeks: null,
+    max_transfers_per_gw: {},
+    playersToKeep: [],
+    playersToAvoid: [],
+    teamsToAvoid: [],
+    use_xmins_overrides: true,
+    differential_weight: 0,
+    mini_league_top_n: 5,
+  };
+};
+
+const isRecord = (value) =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+const inHorizon = (gameweek, firstGameweek, weeks) =>
+  /^\d+$/.test(gameweek) &&
+  Number(gameweek) >= firstGameweek &&
+  Number(gameweek) < firstGameweek + weeks;
+
+const normalizeSetup = (setup, defaults, lastUpdate) => {
+  const saved = isRecord(setup) ? setup : {};
+  const values = isRecord(saved.values) ? saved.values : {};
+  const maxWeeks = Math.max(0, Math.min(5, 38 - Number(lastUpdate || 0)));
+  const savedWeeks = Number(values.gameweeks?.value);
+  const weeks =
+    Number.isInteger(savedWeeks) && savedWeeks >= 1
+      ? Math.min(savedWeeks, maxWeeks)
+      : 0;
+  const firstGameweek = Number(lastUpdate || 0) + 1;
+  const filterWeeks = (record, validValue) =>
+    Object.fromEntries(
+      Object.entries(isRecord(record) ? record : {}).filter(
+        ([gameweek, value]) =>
+          inHorizon(gameweek, firstGameweek, weeks) && validValue(value),
+      ),
+    );
+  const options = (value) =>
+    Array.isArray(value)
+      ? value.filter(
+          (option) =>
+            isRecord(option) &&
+            typeof option.label === "string" &&
+            (typeof option.value === "string" ||
+              typeof option.value === "number"),
+        )
+      : [];
+
+  return {
+    values: {
+      ...defaults,
+      planName:
+        typeof values.planName === "string"
+          ? values.planName
+          : defaults.planName,
+      league_id:
+        typeof values.league_id === "string"
+          ? values.league_id
+          : defaults.league_id,
+      gameweeks: weeks ? { label: String(weeks), value: String(weeks) } : null,
+      max_transfers_per_gw: filterWeeks(
+        values.max_transfers_per_gw,
+        (value) => Number.isInteger(value) && value >= 0,
+      ),
+      playersToKeep: options(values.playersToKeep),
+      playersToAvoid: options(values.playersToAvoid),
+      teamsToAvoid: options(values.teamsToAvoid),
+      use_xmins_overrides:
+        typeof values.use_xmins_overrides === "boolean"
+          ? values.use_xmins_overrides
+          : defaults.use_xmins_overrides,
+      differential_weight:
+        typeof values.differential_weight === "number" &&
+        Number.isFinite(values.differential_weight)
+          ? values.differential_weight
+          : defaults.differential_weight,
+      mini_league_top_n:
+        typeof values.mini_league_top_n === "number" &&
+        Number.isFinite(values.mini_league_top_n)
+          ? values.mini_league_top_n
+          : defaults.mini_league_top_n,
+    },
+    plannedChips: filterWeeks(saved.plannedChips, (chip) =>
+      CHIPS.some(({ key }) => key === chip),
+    ),
+  };
+};
+
+const loadSolverSetup = (defaults, lastUpdate) => {
+  try {
+    return normalizeSetup(
+      JSON.parse(localStorage.getItem(SOLVER_SETUP_KEY)),
+      defaults,
+      lastUpdate,
+    );
+  } catch (error) {
+    console.warn("Could not load the saved solver setup", error);
+    return normalizeSetup(null, defaults, lastUpdate);
+  }
+};
+
 const FormSection = ({ title, summary, children }) => (
   <Collapsible.Root>
     <Collapsible.Trigger
@@ -133,7 +245,13 @@ const SolverForm = ({
   sensitivityResult,
 }) => {
   const { t } = useTranslation();
-  const [plannedChips, setPlannedChips] = React.useState({});
+  const [defaults] = React.useState(getDefaultValues);
+  const [initialSetup] = React.useState(() =>
+    loadSolverSetup(defaults, lastUpdate),
+  );
+  const [plannedChips, setPlannedChips] = React.useState(
+    initialSetup.plannedChips,
+  );
   const parsedTeamId = Number(teamId);
   const userEntryId =
     Number.isInteger(parsedTeamId) && parsedTeamId > 0
@@ -195,15 +313,10 @@ const SolverForm = ({
     getValues,
     trigger,
     setError,
+    reset,
     formState: { errors },
   } = useForm({
-    defaultValues: {
-      planName: "",
-      league_id: getStoredLeagueId(),
-      use_xmins_overrides: true,
-      differential_weight: 0,
-      mini_league_top_n: 5,
-    },
+    defaultValues: initialSetup.values,
   });
   const chipRecommendation = useRecommendChips();
   const selectedWeeks = Number(watch("gameweeks")?.value || 0);
@@ -265,9 +378,31 @@ const SolverForm = ({
     return mappedData;
   };
 
-  const onFormSubmit = (data) => onSubmit(getSolverPayload(data));
+  const onFormSubmit = (data) => {
+    try {
+      localStorage.setItem(
+        SOLVER_SETUP_KEY,
+        JSON.stringify(
+          normalizeSetup({ values: data, plannedChips }, defaults, lastUpdate),
+        ),
+      );
+    } catch (error) {
+      console.warn("Could not save the solver setup", error);
+    }
+    onSubmit(getSolverPayload(data));
+  };
   const onSensitivitySubmit = (data) =>
     onSensitivityCheck(getSolverPayload(data));
+
+  const resetSetup = () => {
+    try {
+      localStorage.removeItem(SOLVER_SETUP_KEY);
+    } catch (error) {
+      console.warn("Could not remove the saved solver setup", error);
+    }
+    reset(defaults);
+    setPlannedChips({});
+  };
 
   const handleRecommendChips = async () => {
     if (!(await trigger("gameweeks"))) {
@@ -862,6 +997,9 @@ const SolverForm = ({
               width={{ base: "full", md: "auto" }}
             >
               {t("solverForm.submitButton")}
+            </Button>
+            <Button type="button" variant="outline" onClick={resetSetup}>
+              {t("solverForm.resetSettings")}
             </Button>
             {onSensitivityCheck && (
               <Button
