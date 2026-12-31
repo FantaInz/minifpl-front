@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Box, Spinner, Flex, Heading, Text } from "@chakra-ui/react";
+import { Badge, Box, Spinner, Flex, Heading, Text } from "@chakra-ui/react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import TeamModal from "@/features/solver/team-modal";
@@ -184,9 +184,27 @@ const SolverPage = () => {
           }}
         >
           <Box flex="1" p={4} order={[2, 1]}>
-            <Heading size="4xl" mb={4} textAlign="center">
-              {t("solverPage.yourSquad", { gameweek: squadData?.lastUpdate })}
-            </Heading>
+            <Flex mb={4} align="center" justify="center" gap={3} wrap="wrap">
+              <Heading size="4xl" textAlign="center">
+                {t("solverPage.yourSquad", {
+                  gameweek: squadData?.lastUpdate,
+                })}
+              </Heading>
+              {squadData?.actual_points_total != null && (
+                <Badge
+                  data-testid="actual-points-total"
+                  colorPalette="blue"
+                  fontSize="md"
+                  px={3}
+                  py={1}
+                  borderRadius="full"
+                >
+                  {t("solverPage.gameweekPoints", {
+                    points: squadData.actual_points_total,
+                  })}
+                </Badge>
+              )}
+            </Flex>
 
             <Pitch
               players={processedPlayers}

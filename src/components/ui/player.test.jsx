@@ -66,6 +66,20 @@ describe("Player", () => {
     );
   });
 
+  it("renders live points as an integer in a blue pill", () => {
+    render(
+      <Player
+        name="David Raya"
+        team={{ name: "Arsenal" }}
+        points={{ actual: 12, mode: "live" }}
+      />,
+      { wrapper: ThemeWrapper },
+    );
+
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.queryByText("12.00")).not.toBeInTheDocument();
+  });
+
   it("renders a vice-captain badge with a translated title", () => {
     render(
       <Player name="Bukayo Saka" team={{ name: "Arsenal" }} isViceCaptain />,

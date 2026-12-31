@@ -58,6 +58,7 @@
   "solverPage": {
     "loadingSquad": "Fetching squad data...",
     "yourSquad": "Your squad in  GW{{gameweek}}",
+    "gameweekPoints": "{{points}} pts",
     "noSquadData": "No squad data available.",
     "optimizationInProgress": "Squad optimization in progress..."
   },

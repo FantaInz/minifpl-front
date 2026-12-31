@@ -58,6 +58,7 @@
   "solverPage": {
     "loadingSquad": "Pobieranie danych o składzie...",
     "yourSquad": "Twój skład w kolejce {{gameweek}}",
+    "gameweekPoints": "{{points}} pkt",
     "noSquadData": "Brak danych o składzie.",
     "optimizationInProgress": "Trwa optymalizacja składu..."
   },

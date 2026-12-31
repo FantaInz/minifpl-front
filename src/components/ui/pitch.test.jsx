@@ -91,4 +91,20 @@ describe("splitPlayersByPickOrder", () => {
     expect(screen.getByLabelText("player.captain")).toHaveTextContent("C");
     expect(screen.getByLabelText("player.viceCaptain")).toHaveTextContent("V");
   });
+
+  it("renders live player points in actual display mode", () => {
+    const players = Array.from({ length: 5 }, (_, index) => ({
+      ...player(index + 1, null),
+      team: { id: 1, name: "Arsenal" },
+      points: [0],
+      expectedPoints: [1],
+      actual_points: index === 0 ? 12 : null,
+    }));
+    render(<Pitch players={players} gameweek={1} displayMode="actual" />, {
+      wrapper: ThemeWrapper,
+    });
+
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.queryByText("0")).not.toBeInTheDocument();
+  });
 });

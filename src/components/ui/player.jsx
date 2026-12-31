@@ -25,16 +25,33 @@ const Player = ({
     points?.mode === "both"
       ? (points.actual !== undefined && points.actual !== null) ||
         (points.expected !== undefined && points.expected !== null)
-      : points?.mode === "actual"
+      : points?.mode === "live"
         ? points.actual !== undefined && points.actual !== null
-        : points?.mode === "expected" &&
-          points.expected !== undefined &&
-          points.expected !== null;
+        : points?.mode === "actual"
+          ? points.actual !== undefined && points.actual !== null
+          : points?.mode === "expected" &&
+            points.expected !== undefined &&
+            points.expected !== null;
 
   const renderPoints = () => {
     const { actual, expected, mode } = points;
     const formattedExpected =
       fixedExpectedPoints && expected != null ? expected.toFixed(2) : expected;
+
+    if (mode === "live") {
+      return (
+        <Tooltip showArrow content={t("player.receivedPoints", { actual })}>
+          <Box bg="blue.100" color="blue.800" px={2} borderRadius="md">
+            <Text
+              fontSize={{ base: "xs", sm: "sm", md: "md" }}
+              fontWeight="bold"
+            >
+              {actual}
+            </Text>
+          </Box>
+        </Tooltip>
+      );
+    }
 
     if (mode === "both") {
       if (
@@ -248,7 +265,7 @@ Player.propTypes = {
   points: PropTypes.shape({
     actual: PropTypes.number,
     expected: PropTypes.number,
-    mode: PropTypes.oneOf(["actual", "expected", "both"]),
+    mode: PropTypes.oneOf(["actual", "expected", "both", "live"]),
   }),
 };
 

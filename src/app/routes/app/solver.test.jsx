@@ -6,6 +6,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import SolverPage from "./solver";
 import ThemeWrapper from "@/testing/theme-wrapper";
 
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key, options) =>
+      key === "solverPage.gameweekPoints" ? `${options.points} pkt` : key,
+  }),
+}));
+
 const mockSetQueryData = vi.fn();
 const mockSensitivityMutate = vi.fn();
 
@@ -34,18 +41,21 @@ vi.mock("@/lib/auth", async (importOriginal) => {
 
 const mockSquadData = {
   lastUpdate: 1,
+  actual_points_total: 69,
   captainId: 1,
   viceCaptainId: 2,
   players: [
     {
       id: 1,
       name: "Player 1",
+      actual_points: 12,
       points: 5,
       expectedPoints: [3.4567, 4.5678],
     },
     {
       id: 2,
       name: "Player 2",
+      actual_points: 4,
       points: 6,
       expectedPoints: [4.1234, 5.3456],
     },
@@ -95,7 +105,9 @@ vi.mock("@/components/ui/pitch", () => ({
     >
       <p>Gameweek: {gameweek}</p>
       {players.map((player) => (
-        <p key={player.id}>{player.name}</p>
+        <p key={player.id} data-actual-points={player.actual_points}>
+          {player.name}
+        </p>
       ))}
     </div>
   ),
@@ -212,6 +224,13 @@ describe("SolverPage", () => {
     expect(screen.getByText("Gameweek: 1")).toBeInTheDocument();
     expect(screen.getByText("Player 1")).toBeInTheDocument();
     expect(screen.getByText("Player 2")).toBeInTheDocument();
+    expect(screen.getByText("Player 1")).toHaveAttribute(
+      "data-actual-points",
+      "12",
+    );
+    expect(screen.getByTestId("actual-points-total")).toHaveTextContent(
+      "69 pkt",
+    );
     expect(screen.getByTestId("mock-pitch")).toHaveAttribute(
       "data-captain-id",
       "1",

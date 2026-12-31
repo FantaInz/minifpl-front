@@ -61,6 +61,14 @@ const getDisplayPoints = (player, gameweek, displayMode) => {
   const lastPoints = points[gameweek - 1];
   const futurePoints = expectedPoints[gameweek - 1];
 
+  if (displayMode === "actual") {
+    return {
+      actual: player.actual_points,
+      expected: futurePoints,
+      mode: "live",
+    };
+  }
+
   return {
     actual: displayMode === "both" ? lastPoints : points[points.length - 1],
     expected: futurePoints,
@@ -187,6 +195,7 @@ Pitch.propTypes = {
       }).isRequired,
       points: PropTypes.arrayOf(PropTypes.number).isRequired,
       expectedPoints: PropTypes.arrayOf(PropTypes.number).isRequired,
+      actual_points: PropTypes.number,
     }),
   ).isRequired,
   gameweek: PropTypes.number.isRequired,
