@@ -19,17 +19,10 @@ const ResultTable = ({ startGameweek, endGameweek, players }) => {
       }),
     ),
   );
-  const totalExpectedPoints = (player) => {
-    const values = gameweeks
-      .map((gw) => player.expectedPoints?.[gw - 1])
-      .filter(
-        (value) =>
-          value != null && value !== "" && Number.isFinite(Number(value)),
-      );
-    return values.length
-      ? values.reduce((sum, value) => sum + Number(value), 0).toFixed(2)
+  const formatMetric = (value) =>
+    value != null && value !== "" && Number.isFinite(Number(value))
+      ? Number(value).toFixed(2)
       : t("resultTable.noData");
-  };
 
   const renderPointsColumns = () => {
     const columns = [];
@@ -95,6 +88,7 @@ const ResultTable = ({ startGameweek, endGameweek, players }) => {
             </Table.ColumnHeader>
             {renderPointsColumns()}
             <Table.ColumnHeader>{t("resultTable.total")}</Table.ColumnHeader>
+            <Table.ColumnHeader>{t("resultTable.value")}</Table.ColumnHeader>
           </Table.Row>
         </Table.Header>
         <Table.Body>
@@ -115,7 +109,12 @@ const ResultTable = ({ startGameweek, endGameweek, players }) => {
                     : t("resultTable.noData")}
                 </Table.Cell>
                 {renderPointsCells(player)}
-                <Table.Cell>{totalExpectedPoints(player)}</Table.Cell>
+                <Table.Cell>
+                  {formatMetric(player.total_predicted_points)}
+                </Table.Cell>
+                <Table.Cell>
+                  {formatMetric(player.points_per_million)}
+                </Table.Cell>
               </Table.Row>
             ))
           ) : (
@@ -142,6 +141,8 @@ ResultTable.propTypes = {
       position: PropTypes.string.isRequired,
       price: PropTypes.number.isRequired,
       availability: PropTypes.number,
+      total_predicted_points: PropTypes.number,
+      points_per_million: PropTypes.number,
       expectedPoints: PropTypes.arrayOf(
         PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
       ),

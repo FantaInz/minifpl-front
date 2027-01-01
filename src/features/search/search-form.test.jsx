@@ -7,7 +7,7 @@ import ThemeWrapper from "@/testing/theme-wrapper";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key) => key,
+    t: (key, options) => (options?.count ? `${key}-${options.count}` : key),
     i18n: {
       on: vi.fn(),
       off: vi.fn(),
@@ -53,7 +53,7 @@ describe("SearchForm", () => {
     ).toBeInTheDocument();
   });
 
-  it("submits the form and saves data to localStorage", async () => {
+  it("submits the form with range total sorting by default", async () => {
     render(
       <SearchForm
         maxWeek={maxWeek}
@@ -79,12 +79,12 @@ describe("SearchForm", () => {
       expect(mockOnSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
           name: "Harry Kane",
+          sort_by: "total_predicted_points",
+          sort_order: "desc",
+          SortPoints: null,
         }),
       );
     });
-
-    const savedData = JSON.parse(localStorage.getItem("searchForm"));
-    expect(savedData).toMatchObject({ searchQuery: "Harry Kane" });
   });
 
   it("resets the form and clears localStorage", async () => {
@@ -115,6 +115,25 @@ describe("SearchForm", () => {
     });
   });
 
+  it("allows restoring saved filters without applying them to the initial search", async () => {
+    localStorage.setItem(
+      "searchForm",
+      JSON.stringify({ searchQuery: "Saved" }),
+    );
+    render(
+      <SearchForm maxWeek={38} nextGameweek={19} onSubmit={mockOnSubmit} />,
+      { wrapper: ThemeWrapper },
+    );
+    const input = screen.getByPlaceholderText(
+      "searchForm.placeholders.searchPlayers",
+    );
+    expect(input).toHaveValue("");
+    await userEvent.click(
+      screen.getByRole("button", { name: "searchForm.buttons.restore" }),
+    );
+    expect(input).toHaveValue("Saved");
+  });
+
   it("enables sorting options when checked", async () => {
     render(
       <SearchForm
@@ -135,9 +154,7 @@ describe("SearchForm", () => {
     const enableSortingInput = sortCheckbox.querySelector(
       "input[type='checkbox']",
     );
-    expect(enableSortingInput).not.toBeChecked();
-
-    await userEvent.click(enableSortingInput);
+    expect(enableSortingInput).toBeChecked();
 
     const sortBySelect = screen.getByText(
       "searchForm.labels.sortBy",
@@ -145,24 +162,7 @@ describe("SearchForm", () => {
     expect(sortBySelect).toBeInTheDocument();
   });
 
-  it("loads saved form data from localStorage on mount", async () => {
-    const savedForm = {
-      searchQuery: "Saved Player",
-      minPrice: 5,
-      maxPrice: 10,
-      positions: ["1"],
-      teams: ["12"],
-      startGameweek: { label: "Kolejka 30", value: "30" },
-      rangeGameweek: { label: "3", value: "3" },
-      pageSize: { label: "20", value: "20" },
-      sortBy: { label: "Punkty rzeczywiste", value: "realPoints" },
-      sortOrder: { label: "Malejąco", value: "desc" },
-      sortGameweek: { label: "Kolejka 36", value: "36" },
-      enableSorting: true,
-    };
-
-    localStorage.setItem("searchForm", JSON.stringify(savedForm));
-
+  it("switches between value, a single gameweek and range total", async () => {
     render(
       <SearchForm
         maxWeek={maxWeek}
@@ -174,22 +174,43 @@ describe("SearchForm", () => {
       },
     );
 
-    expect(
-      screen.getByPlaceholderText("searchForm.placeholders.searchPlayers"),
-    ).toHaveValue("Saved Player");
-
-    const sortCheckbox = screen.getByRole("checkbox", {
-      name: /searchForm.labels.enableSorting/i,
-    });
-    expect(sortCheckbox).toBeChecked();
+    await userEvent.click(
+      screen.getByText("searchForm.sortOptions.expectedPoints"),
+    );
+    await userEvent.click(screen.getByText("searchForm.sortOptions.value"));
     await userEvent.click(
       screen.getByRole("button", { name: "searchForm.buttons.search" }),
     );
     expect(mockOnSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        startGameweek: "19",
-        rangeGameweek: "5",
-        SortPoints: expect.objectContaining({ gameweek: "19" }),
+        sort_by: "points_per_million",
+        SortPoints: null,
+      }),
+    );
+    await userEvent.click(screen.getByText("searchForm.sortOptions.value"));
+    await userEvent.click(
+      screen.getByText("searchForm.sortOptions.expectedPoints"),
+    );
+    await userEvent.click(screen.getByText("searchForm.sumRange"));
+    await userEvent.click(screen.getByText("searchForm.gameweek-20"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "searchForm.buttons.search" }),
+    );
+    expect(mockOnSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        sort_by: null,
+        SortPoints: { gameweek: "20", order: "desc", expected: true },
+      }),
+    );
+    await userEvent.click(screen.getByText("searchForm.gameweek-20"));
+    await userEvent.click(screen.getByText("searchForm.sumRange"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "searchForm.buttons.search" }),
+    );
+    expect(mockOnSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        sort_by: "total_predicted_points",
+        SortPoints: null,
       }),
     );
   });

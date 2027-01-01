@@ -12,6 +12,8 @@ describe("ResultTable", () => {
       team: { name: "Team A" },
       position: "Goalkeeper",
       price: 50,
+      total_predicted_points: 6.9,
+      points_per_million: 1.38,
       expectedPoints: [1.2, 2.3, 3.4],
       points: [1, 2, 3],
     },
@@ -21,6 +23,8 @@ describe("ResultTable", () => {
       team: { name: "Team B" },
       position: "Defender",
       price: 45,
+      total_predicted_points: 10.1,
+      points_per_million: 2.24,
       expectedPoints: [4.5, 5.6],
       points: [4, 5],
     },
@@ -37,6 +41,8 @@ describe("ResultTable", () => {
     expect(screen.getByText("resultTable.position")).toBeInTheDocument();
     expect(screen.getByText("resultTable.price")).toBeInTheDocument();
     expect(screen.getByText("resultTable.availability")).toBeInTheDocument();
+    expect(screen.getByText("resultTable.value")).toBeInTheDocument();
+    expect(screen.getByText("1.38")).toBeInTheDocument();
 
     expect(screen.getByText("Player 1")).toBeInTheDocument();
     expect(screen.getByText("Team A")).toBeInTheDocument();
@@ -55,6 +61,8 @@ describe("ResultTable", () => {
         position: "Midfielder",
         availability: 50,
         price: 60,
+        total_predicted_points: 6.5,
+        points_per_million: 1.08,
         expectedPoints: [undefined, 6.5],
         points: [undefined, 6],
       },
@@ -83,11 +91,15 @@ describe("ResultTable", () => {
       {
         ...mockPlayers[0],
         expectedPoints: [99, "1.25", 2, null],
+        total_predicted_points: 3.25,
+        points_per_million: 0.65,
         points: [5, null, 0, null],
       },
       {
         ...mockPlayers[1],
         expectedPoints: [99, null, null, null],
+        total_predicted_points: 0,
+        points_per_million: 0,
         points: [5, null, null, null],
       },
     ];
@@ -103,7 +115,7 @@ describe("ResultTable", () => {
     expect(within(firstRow).getByText("3.25")).toBeInTheDocument();
     expect(within(firstRow).getByText("0")).toBeInTheDocument();
     expect(within(secondRow).getAllByText("resultTable.noData")).toHaveLength(
-      6,
+      5,
     );
 
     rerender(

@@ -307,12 +307,15 @@
     },
     "buttons": {
       "search": "Szukaj",
-      "reset": "Resetuj"
+      "reset": "Resetuj",
+      "restore": "Przywróć zapisane filtry"
     },
     "sortOptions": {
       "expectedPoints": "Przewidywane punkty",
+      "value": "Wartość (xPts / £M)",
       "realPoints": "Rzeczywiste punkty"
     },
+    "sumRange": "Suma z zakresu",
     "sortOrder": {
       "ascending": "Rosnąco",
       "descending": "Malejąco"
@@ -364,6 +367,7 @@
     "expectedPoints": "Przew. GW{{gw}}",
     "actualPoints": "Zdob. GW{{gw}}",
     "total": "Suma",
+    "value": "xPts/£M",
     "noData": "Brak",
     "noResults": "Brak wyników."
   },

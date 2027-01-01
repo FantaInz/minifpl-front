@@ -70,6 +70,7 @@ const SearchForm = ({ maxWeek, nextGameweek, onSubmit }) => {
       label: t("searchForm.sortOptions.expectedPoints"),
       value: "expectedPoints",
     },
+    { label: t("searchForm.sortOptions.value"), value: "points_per_million" },
     { label: t("searchForm.sortOptions.realPoints"), value: "realPoints" },
   ];
 
@@ -84,6 +85,10 @@ const SearchForm = ({ maxWeek, nextGameweek, onSubmit }) => {
         value: String(nextGameweek),
       }
     : null;
+  const sumOption = { label: t("searchForm.sumRange"), value: "sum" };
+  const [savedForm, setSavedForm] = React.useState(() =>
+    JSON.parse(localStorage.getItem("searchForm")),
+  );
   const defaults = {
     searchQuery: "",
     minPrice: 0,
@@ -101,26 +106,19 @@ const SearchForm = ({ maxWeek, nextGameweek, onSubmit }) => {
       label: t("searchForm.sortOrder.descending"),
       value: "desc",
     },
-    sortGameweek: gameweekOption,
-    enableSorting: false,
+    sortGameweek: sumOption,
+    enableSorting: true,
   };
-  const savedForm = JSON.parse(localStorage.getItem("searchForm"));
   const {
     control,
     watch,
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm({
-    defaultValues: {
-      ...defaults,
-      ...savedForm,
-      startGameweek: gameweekOption,
-      rangeGameweek: rangeOptions[4],
-      sortGameweek: gameweekOption,
-      enableSorting: savedForm?.enableSorting && !!gameweekOption,
-    },
+    defaultValues: defaults,
   });
 
   i18n.on("languageChanged", () => {
@@ -128,6 +126,7 @@ const SearchForm = ({ maxWeek, nextGameweek, onSubmit }) => {
   });
 
   const enableSorting = watch("enableSorting");
+  const sortBy = watch("sortBy");
 
   const handleFormSubmit = (data) => {
     const searchData = {
@@ -138,26 +137,53 @@ const SearchForm = ({ maxWeek, nextGameweek, onSubmit }) => {
       maxPrice: 10 * data.maxPrice,
       startGameweek: data.startGameweek.value,
       rangeGameweek: data.rangeGameweek.value,
-      SortPoints: data.enableSorting
-        ? {
-            gameweek: data.sortGameweek.value,
-            order: data.sortOrder.value,
-            expected: data.sortBy.value === "expectedPoints",
-          }
+      sort_by: data.enableSorting
+        ? data.sortBy.value === "points_per_million"
+          ? "points_per_million"
+          : data.sortBy.value === "expectedPoints" &&
+              data.sortGameweek.value === "sum"
+            ? "total_predicted_points"
+            : null
         : null,
+      sort_order: data.sortOrder.value,
+      SortPoints:
+        data.enableSorting &&
+        data.sortBy.value !== "points_per_million" &&
+        data.sortGameweek.value !== "sum"
+          ? {
+              gameweek: data.sortGameweek.value,
+              order: data.sortOrder.value,
+              expected: data.sortBy.value === "expectedPoints",
+            }
+          : null,
       sortTeam: "asc",
       sortName: "asc",
       pageSize: data.pageSize.value,
     };
 
     localStorage.setItem("searchForm", JSON.stringify(data));
-
+    setSavedForm(data);
     onSubmit(searchData);
   };
 
   const handleReset = () => {
     localStorage.removeItem("searchForm");
+    setSavedForm(null);
     reset(defaults);
+  };
+
+  const handleRestore = () => {
+    reset({
+      ...defaults,
+      ...savedForm,
+      startGameweek: gameweekOption,
+      rangeGameweek: rangeOptions[4],
+      sortGameweek:
+        savedForm.sortBy?.value === "realPoints" &&
+        savedForm.sortGameweek?.value === "sum"
+          ? gameweekOption
+          : savedForm.sortGameweek || sumOption,
+    });
   };
 
   const gameweeksAllOptions = Array.from({ length: maxWeek }, (_, i) => ({
@@ -366,6 +392,15 @@ const SearchForm = ({ maxWeek, nextGameweek, onSubmit }) => {
                   <Select
                     {...field}
                     options={sortByOptions}
+                    onChange={(option) => {
+                      field.onChange(option);
+                      if (
+                        option.value === "realPoints" &&
+                        watch("sortGameweek")?.value === "sum"
+                      ) {
+                        setValue("sortGameweek", gameweekOption);
+                      }
+                    }}
                     placeholder={t("searchForm.placeholders.selectCriteria")}
                     styles={customStyles({
                       width: "250px",
@@ -389,27 +424,35 @@ const SearchForm = ({ maxWeek, nextGameweek, onSubmit }) => {
                   />
                 )}
               />
-              <Controller
-                name="sortGameweek"
-                control={control}
-                rules={{ required: t("searchForm.gameweekRequired") }}
-                render={({ field }) => (
-                  <>
-                    <Select
-                      {...field}
-                      options={gameweeksAllOptions}
-                      placeholder={t("searchForm.placeholders.selectGameweek")}
-                      styles={customStyles({
-                        width: "250px",
-                        fontSize: "0.875rem",
-                      })}
-                    />
-                    {errors.sortGameweek && (
-                      <span role="alert">{errors.sortGameweek.message}</span>
-                    )}
-                  </>
-                )}
-              />
+              {sortBy?.value !== "points_per_million" && (
+                <Controller
+                  name="sortGameweek"
+                  control={control}
+                  rules={{ required: t("searchForm.gameweekRequired") }}
+                  render={({ field }) => (
+                    <>
+                      <Select
+                        {...field}
+                        options={
+                          sortBy?.value === "realPoints"
+                            ? gameweeksAllOptions
+                            : [sumOption, ...gameweeksAllOptions]
+                        }
+                        placeholder={t(
+                          "searchForm.placeholders.selectGameweek",
+                        )}
+                        styles={customStyles({
+                          width: "250px",
+                          fontSize: "0.875rem",
+                        })}
+                      />
+                      {errors.sortGameweek && (
+                        <span role="alert">{errors.sortGameweek.message}</span>
+                      )}
+                    </>
+                  )}
+                />
+              )}
             </VStack>
           </Field>
         )}
@@ -438,6 +481,11 @@ const SearchForm = ({ maxWeek, nextGameweek, onSubmit }) => {
           <Button colorPalette="purple" onClick={handleReset}>
             {t("searchForm.buttons.reset")}
           </Button>
+          {savedForm && (
+            <Button type="button" onClick={handleRestore}>
+              {t("searchForm.buttons.restore")}
+            </Button>
+          )}
         </HStack>
       </Stack>
     </form>

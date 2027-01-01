@@ -1,6 +1,5 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PredictionsPage from "./predictions";
 import ThemeWrapper from "@/testing/theme-wrapper";
@@ -40,6 +39,8 @@ describe("Predictions gameweek range", () => {
                 team: { name: "Team" },
                 position: "Forward",
                 price: 50,
+                total_predicted_points: 105,
+                points_per_million: 21,
                 expectedPoints: Array.from({ length: 25 }, (_, index) =>
                   String(index + 1),
                 ),
@@ -57,13 +58,23 @@ describe("Predictions gameweek range", () => {
     localStorage.setItem(
       "searchForm",
       JSON.stringify({
+        searchQuery: "Saved",
         startGameweek: { label: "GW18", value: "18" },
         rangeGameweek: { label: "2", value: "2" },
       }),
     );
     render(<PredictionsPage />, { wrapper: ThemeWrapper });
-    await userEvent.click(
-      screen.getByRole("button", { name: "searchForm.buttons.search" }),
+
+    expect(usePlayers).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        startGameweek: 19,
+        rangeGameweek: 5,
+        sort_by: "total_predicted_points",
+        sort_order: "desc",
+        pageSize: 20,
+        name: "",
+      }),
+      expect.anything(),
     );
 
     const table = screen.getByRole("table");
@@ -81,7 +92,9 @@ describe("Predictions gameweek range", () => {
     expect(within(row).getByText("19.00")).toBeInTheDocument();
     expect(within(row).getByText("23.00")).toBeInTheDocument();
     expect(within(row).getByText("105.00")).toBeInTheDocument();
+    expect(within(row).getAllByRole("cell").at(-1)).toHaveTextContent("21.00");
     expect(headers).toContain("resultTable.total");
+    expect(headers).toContain("resultTable.value");
     expect(within(row).queryByText("18.00")).not.toBeInTheDocument();
   });
 

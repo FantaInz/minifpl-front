@@ -29,7 +29,7 @@ const PredictionsPage = () => {
   } = useSquad(squadId, { queryConfig: { enabled: !!squadId } });
   const [filters, setFilters] = React.useState(null);
   const [pageNumber, setPageNumber] = React.useState(0);
-  const [pageSize, setPageSize] = React.useState(10);
+  const [pageSize, setPageSize] = React.useState(20);
   const [gameweekRange, setGameweekRange] = React.useState({
     startGameweek: null,
     endGameweek: null,
@@ -47,16 +47,50 @@ const PredictionsPage = () => {
     const range = parseInt(rangeGameweek, 10);
     const endGameweek = Math.min(start + range - 1, maxWeek);
 
-    setPageSize(pageSize);
+    setPageSize(Number(rest.pageSize));
 
     const filteredSearchData = {
       ...rest,
+      startGameweek: start,
+      rangeGameweek: range,
       pageNumber: 0,
     };
+
     setFilters(filteredSearchData);
     setGameweekRange({ startGameweek: start, endGameweek });
     setPageNumber(0);
   };
+
+  const nextGameweek =
+    Number.isInteger(squad?.lastUpdate) &&
+    squad.lastUpdate >= 0 &&
+    squad.lastUpdate + 1 <= Math.min(maxWeek, 38)
+      ? squad.lastUpdate + 1
+      : null;
+
+  React.useEffect(() => {
+    if (!nextGameweek || maxWeekError || filters) return;
+    setFilters({
+      teams: [],
+      positions: [],
+      name: "",
+      minPrice: 0,
+      maxPrice: 160,
+      startGameweek: nextGameweek,
+      rangeGameweek: 5,
+      SortPoints: null,
+      sort_by: "total_predicted_points",
+      sort_order: "desc",
+      sortTeam: "asc",
+      sortName: "asc",
+      pageSize: 20,
+      pageNumber: 0,
+    });
+    setGameweekRange({
+      startGameweek: nextGameweek,
+      endGameweek: Math.min(nextGameweek + 4, maxWeek),
+    });
+  }, [nextGameweek, maxWeek, maxWeekError, filters]);
 
   const handlePageChange = (page) => {
     const apiPageNumber = page - 1;
@@ -101,12 +135,6 @@ const PredictionsPage = () => {
 
   const players = data?.players || [];
   const totalPages = data?.totalPages || 0;
-  const nextGameweek =
-    Number.isInteger(squad?.lastUpdate) &&
-    squad.lastUpdate >= 0 &&
-    squad.lastUpdate + 1 <= Math.min(maxWeek, 38)
-      ? squad.lastUpdate + 1
-      : null;
   return (
     <Flex
       direction={{ base: "column", md: "row" }}
@@ -152,7 +180,7 @@ const PredictionsPage = () => {
         bg="white"
         width={{ base: "100%", md: "80%" }}
       >
-        {isPlayersLoading ? (
+        {isPlayersLoading || (nextGameweek && !filters) ? (
           <Flex alignItems="center" justifyContent="center" gap={3}>
             <Spinner role="status" />
             <Text>{t("loading.data")}</Text>

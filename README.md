@@ -28,7 +28,12 @@ Manage plans created by the solver for **both future and past gameweeks**.
 
 ### **Predictions Page**
 
-Filter, sort, and analyze **player predictions**.  
+Filter, sort, and analyze **player predictions**. When the next gameweek is
+available from your squad, the page loads the top 20 players by predicted points
+over the next five available weeks. Sort by the range total, value (xPts per
+£M), or points in a single gameweek; range totals include xMins overrides.
+If the next gameweek cannot be determined, select one manually.
+Previously submitted filters can be restored using **Restore saved filters**.
 ![Predictions Page](screenshots/search.png)
 
 ---

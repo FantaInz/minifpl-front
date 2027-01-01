@@ -289,6 +289,7 @@
     "expectedPoints": "Exp. GW{{gw}}",
     "actualPoints": "Act. GW{{gw}}",
     "total": "Total",
+    "value": "xPts/£M",
     "noData": "N/A",
     "noResults": "No results available."
   },
@@ -334,12 +335,15 @@
     },
     "buttons": {
       "search": "Search",
-      "reset": "Reset"
+      "reset": "Reset",
+      "restore": "Restore saved filters"
     },
     "sortOptions": {
       "expectedPoints": "Expected Points",
+      "value": "Value (xPts / £M)",
       "realPoints": "Actual Points"
     },
+    "sumRange": "Range total",
     "sortOrder": {
       "ascending": "Ascending",
       "descending": "Descending"
